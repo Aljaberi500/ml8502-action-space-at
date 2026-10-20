@@ -1,0 +1,681 @@
+{
+ "info": {
+  "train_rows_raw": 175341,
+  "train_rows_dedup": 101269,
+  "fit_rows": 86080,
+  "val_rows": 15189,
+  "test_rows": 82332,
+  "test_novel_rows": 73791,
+  "fit_attack": 41973,
+  "fit_normal": 44107,
+  "drop_ttl": false,
+  "eps_matched": 0.7581509351730347,
+  "budgets": [
+   {
+    "name": "small",
+    "dt_max_s": 0.1,
+    "b_max_bytes": 16,
+    "k_max_pkts": 2
+   },
+   {
+    "name": "medium",
+    "dt_max_s": 0.5,
+    "b_max_bytes": 64,
+    "k_max_pkts": 8
+   },
+   {
+    "name": "large",
+    "dt_max_s": 2.0,
+    "b_max_bytes": 256,
+    "k_max_pkts": 32
+   }
+  ]
+ },
+ "rf": {
+  "taus": {
+   "val": 0.8851350545883179,
+   "test": 0.949999988079071
+  },
+  "clean": {
+   "val": {
+    "tpr": 0.8779670000076294,
+    "fpr": 0.03362162038683891,
+    "auroc": 0.9802935784876025,
+    "tpr_novel": 0.8561795949935913,
+    "fpr_novel": 0.031242962926626205
+   },
+   "test": {
+    "tpr": 0.8120753765106201,
+    "fpr": 0.010594594292342663,
+    "auroc": 0.9802935784876025,
+    "tpr_novel": 0.7784543633460999,
+    "fpr_novel": 0.00987953133881092
+   }
+  },
+  "attacks": {
+   "small": {
+    "val": {
+     "robust_tpr_grid": 0.3588855564594269
+    },
+    "test": {
+     "robust_tpr_grid": 0.17142416536808014
+    }
+   },
+   "medium": {
+    "val": {
+     "robust_tpr_grid": 0.22112415730953217
+    },
+    "test": {
+     "robust_tpr_grid": 0.10897379368543625
+    }
+   },
+   "large": {
+    "val": {
+     "robust_tpr_grid": 0.14442336559295654
+    },
+    "test": {
+     "robust_tpr_grid": 0.06681814044713974
+    }
+   }
+  },
+  "seconds": 34.09606337547302
+ },
+ "methods": {
+  "clean": {
+   "clean": [
+    82.61,
+    0.96
+   ],
+   "auroc": [
+    98.06,
+    0.12
+   ],
+   "val_fpr": [
+    3.97,
+    0.23
+   ],
+   "val_tpr": [
+    89.21,
+    0.64
+   ],
+   "novel_clean": [
+    80.42,
+    0.55
+   ],
+   "fsu": [
+    0.52,
+    0.28
+   ],
+   "fsc": [
+    67.58,
+    2.01
+   ],
+   "train_s": [
+    4.28,
+    1.12
+   ],
+   "attack_s": [
+    42.13,
+    7.42
+   ],
+   "small": [
+    79.36,
+    0.52
+   ],
+   "small_pgd": [
+    79.37,
+    0.53
+   ],
+   "small_gridonly": [
+    0.02,
+    0.02
+   ],
+   "small_val": [
+    85.17,
+    0.86
+   ],
+   "medium": [
+    76.09,
+    0.63
+   ],
+   "medium_pgd": [
+    76.14,
+    0.62
+   ],
+   "medium_gridonly": [
+    0.05,
+    0.03
+   ],
+   "medium_val": [
+    82.19,
+    0.6
+   ],
+   "large": [
+    65.1,
+    3.12
+   ],
+   "large_pgd": [
+    65.49,
+    2.95
+   ],
+   "large_gridonly": [
+    0.39,
+    0.54
+   ],
+   "large_val": [
+    75.29,
+    1.72
+   ],
+   "fs_unconstrained_viol": [
+    100.0,
+    0.0
+   ],
+   "fs_constrained_viol": [
+    100.0,
+    0.0
+   ],
+   "n": 5
+  },
+  "pgd_at_q": {
+   "clean": [
+    81.62,
+    0.6
+   ],
+   "auroc": [
+    98.3,
+    0.04
+   ],
+   "val_fpr": [
+    4.49,
+    0.31
+   ],
+   "val_tpr": [
+    89.84,
+    0.61
+   ],
+   "novel_clean": [
+    80.54,
+    0.62
+   ],
+   "fsu": [
+    58.55,
+    8.1
+   ],
+   "fsc": [
+    80.31,
+    0.38
+   ],
+   "train_s": [
+    27.83,
+    7.76
+   ],
+   "attack_s": [
+    41.7,
+    7.37
+   ],
+   "small": [
+    81.17,
+    0.45
+   ],
+   "small_pgd": [
+    81.17,
+    0.45
+   ],
+   "small_gridonly": [
+    0.0,
+    0.0
+   ],
+   "small_val": [
+    86.53,
+    1.35
+   ],
+   "medium": [
+    80.76,
+    0.41
+   ],
+   "medium_pgd": [
+    80.77,
+    0.41
+   ],
+   "medium_gridonly": [
+    0.01,
+    0.01
+   ],
+   "medium_val": [
+    84.84,
+    1.68
+   ],
+   "large": [
+    79.89,
+    0.38
+   ],
+   "large_pgd": [
+    79.9,
+    0.37
+   ],
+   "large_gridonly": [
+    0.01,
+    0.01
+   ],
+   "large_val": [
+    82.71,
+    1.22
+   ],
+   "fs_unconstrained_viol": [
+    100.0,
+    0.0
+   ],
+   "fs_constrained_viol": [
+    99.99,
+    0.01
+   ],
+   "n": 5
+  },
+  "pgd_at": {
+   "clean": [
+    81.94,
+    0.49
+   ],
+   "auroc": [
+    98.28,
+    0.11
+   ],
+   "val_fpr": [
+    3.35,
+    0.62
+   ],
+   "val_tpr": [
+    88.13,
+    0.76
+   ],
+   "novel_clean": [
+    80.92,
+    0.56
+   ],
+   "fsu": [
+    66.6,
+    1.91
+   ],
+   "fsc": [
+    77.71,
+    0.5
+   ],
+   "train_s": [
+    26.21,
+    7.02
+   ],
+   "attack_s": [
+    41.76,
+    7.07
+   ],
+   "small": [
+    81.09,
+    0.48
+   ],
+   "small_pgd": [
+    81.09,
+    0.48
+   ],
+   "small_gridonly": [
+    0.0,
+    0.0
+   ],
+   "small_val": [
+    84.73,
+    0.67
+   ],
+   "medium": [
+    79.86,
+    0.54
+   ],
+   "medium_pgd": [
+    79.87,
+    0.54
+   ],
+   "medium_gridonly": [
+    0.01,
+    0.0
+   ],
+   "medium_val": [
+    83.3,
+    0.58
+   ],
+   "large": [
+    77.34,
+    0.66
+   ],
+   "large_pgd": [
+    77.36,
+    0.66
+   ],
+   "large_gridonly": [
+    0.02,
+    0.01
+   ],
+   "large_val": [
+    81.5,
+    0.75
+   ],
+   "fs_unconstrained_viol": [
+    99.68,
+    0.12
+   ],
+   "fs_constrained_viol": [
+    99.49,
+    0.57
+   ],
+   "n": 5
+  },
+  "fs_con_at": {
+   "clean": [
+    81.91,
+    0.3
+   ],
+   "auroc": [
+    98.06,
+    0.05
+   ],
+   "val_fpr": [
+    3.79,
+    0.44
+   ],
+   "val_tpr": [
+    88.76,
+    0.36
+   ],
+   "novel_clean": [
+    80.91,
+    0.33
+   ],
+   "fsu": [
+    2.15,
+    0.74
+   ],
+   "fsc": [
+    81.5,
+    0.37
+   ],
+   "train_s": [
+    29.75,
+    7.83
+   ],
+   "attack_s": [
+    42.01,
+    7.1
+   ],
+   "small": [
+    81.79,
+    0.29
+   ],
+   "small_pgd": [
+    81.79,
+    0.29
+   ],
+   "small_gridonly": [
+    0.0,
+    0.0
+   ],
+   "small_val": [
+    88.49,
+    0.53
+   ],
+   "medium": [
+    81.67,
+    0.28
+   ],
+   "medium_pgd": [
+    81.68,
+    0.28
+   ],
+   "medium_gridonly": [
+    0.0,
+    0.0
+   ],
+   "medium_val": [
+    88.36,
+    0.52
+   ],
+   "large": [
+    81.33,
+    0.34
+   ],
+   "large_pgd": [
+    81.34,
+    0.34
+   ],
+   "large_gridonly": [
+    0.01,
+    0.02
+   ],
+   "large_val": [
+    88.03,
+    0.57
+   ],
+   "fs_unconstrained_viol": [
+    100.0,
+    0.0
+   ],
+   "fs_constrained_viol": [
+    98.74,
+    0.81
+   ],
+   "n": 5
+  },
+  "action_at": {
+   "clean": [
+    82.68,
+    1.24
+   ],
+   "auroc": [
+    98.02,
+    0.1
+   ],
+   "val_fpr": [
+    3.84,
+    0.38
+   ],
+   "val_tpr": [
+    88.91,
+    0.46
+   ],
+   "novel_clean": [
+    80.86,
+    0.62
+   ],
+   "fsu": [
+    0.4,
+    0.25
+   ],
+   "fsc": [
+    73.74,
+    1.18
+   ],
+   "train_s": [
+    44.89,
+    10.49
+   ],
+   "attack_s": [
+    41.64,
+    6.72
+   ],
+   "small": [
+    81.91,
+    1.04
+   ],
+   "small_pgd": [
+    81.94,
+    1.05
+   ],
+   "small_gridonly": [
+    0.03,
+    0.03
+   ],
+   "small_val": [
+    88.63,
+    0.37
+   ],
+   "medium": [
+    81.66,
+    1.09
+   ],
+   "medium_pgd": [
+    81.68,
+    1.1
+   ],
+   "medium_gridonly": [
+    0.03,
+    0.02
+   ],
+   "medium_val": [
+    88.35,
+    0.36
+   ],
+   "large": [
+    80.33,
+    0.54
+   ],
+   "large_pgd": [
+    80.6,
+    0.91
+   ],
+   "large_gridonly": [
+    0.27,
+    0.5
+   ],
+   "large_val": [
+    87.17,
+    0.87
+   ],
+   "fs_unconstrained_viol": [
+    100.0,
+    0.0
+   ],
+   "fs_constrained_viol": [
+    100.0,
+    0.0
+   ],
+   "n": 5
+  },
+  "action_at_L": {
+   "clean": [
+    82.87,
+    0.97
+   ],
+   "auroc": [
+    98.07,
+    0.12
+   ],
+   "val_fpr": [
+    3.64,
+    0.26
+   ],
+   "val_tpr": [
+    88.96,
+    0.6
+   ],
+   "novel_clean": [
+    80.96,
+    0.46
+   ],
+   "fsu": [
+    0.45,
+    0.32
+   ],
+   "fsc": [
+    74.33,
+    0.7
+   ],
+   "train_s": [
+    43.95,
+    10.25
+   ],
+   "attack_s": [
+    41.39,
+    6.56
+   ],
+   "small": [
+    81.55,
+    0.29
+   ],
+   "small_pgd": [
+    81.57,
+    0.31
+   ],
+   "small_gridonly": [
+    0.02,
+    0.02
+   ],
+   "small_val": [
+    88.41,
+    0.69
+   ],
+   "medium": [
+    81.38,
+    0.35
+   ],
+   "medium_pgd": [
+    81.41,
+    0.37
+   ],
+   "medium_gridonly": [
+    0.02,
+    0.02
+   ],
+   "medium_val": [
+    88.23,
+    0.63
+   ],
+   "large": [
+    80.97,
+    0.45
+   ],
+   "large_pgd": [
+    81.06,
+    0.5
+   ],
+   "large_gridonly": [
+    0.09,
+    0.09
+   ],
+   "large_val": [
+    87.84,
+    0.67
+   ],
+   "fs_unconstrained_viol": [
+    100.0,
+    0.0
+   ],
+   "fs_constrained_viol": [
+    100.0,
+    0.0
+   ],
+   "n": 5
+  }
+ },
+ "verdicts": {
+  "action_at|clean/small": "ours dominates",
+  "action_at|clean/medium": "ours dominates",
+  "action_at|clean/large": "ours dominates",
+  "action_at|pgd_at_q/small": "neither",
+  "action_at|pgd_at_q/medium": "neither",
+  "action_at|pgd_at_q/large": "neither",
+  "action_at|pgd_at/small": "neither",
+  "action_at|pgd_at/medium": "ours dominates",
+  "action_at|pgd_at/large": "ours dominates",
+  "action_at|fs_con_at/small": "neither",
+  "action_at|fs_con_at/medium": "neither",
+  "action_at|fs_con_at/large": "baseline dominates",
+  "action_at_L|clean/small": "ours dominates",
+  "action_at_L|clean/medium": "ours dominates",
+  "action_at_L|clean/large": "ours dominates",
+  "action_at_L|pgd_at_q/small": "ours dominates",
+  "action_at_L|pgd_at_q/medium": "ours dominates",
+  "action_at_L|pgd_at_q/large": "ours dominates",
+  "action_at_L|pgd_at/small": "ours dominates",
+  "action_at_L|pgd_at/medium": "ours dominates",
+  "action_at_L|pgd_at/large": "ours dominates",
+  "action_at_L|fs_con_at/small": "neither",
+  "action_at_L|fs_con_at/medium": "neither",
+  "action_at_L|fs_con_at/large": "neither"
+ }
+}

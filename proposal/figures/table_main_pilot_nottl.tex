@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & Clean & \multicolumn{3}{c}{Action-space attack (ours)} & \multicolumn{2}{c}{Feature-space PGD} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+Detector & TPR & small & medium & large & uncon. & constr. \\
+\midrule
+RF, clean$^\dagger$ & 79.7 & 15.2 & 8.7 & 4.0 & -- & -- \\
+MLP, clean & 79.8\,$\pm$\,0.9 & 64.9\,$\pm$\,4.2 & 48.1\,$\pm$\,10.6 & 22.7\,$\pm$\,1.6 & 0.2\,$\pm$\,0.3 & 38.6\,$\pm$\,12.6 \\
+PGD-AT, $\epsilon^\star/4$ & 80.6\,$\pm$\,0.9 & 78.9\,$\pm$\,0.4 & 77.4\,$\pm$\,1.2 & 73.3\,$\pm$\,4.6 & 53.6\,$\pm$\,12.5 & 77.1\,$\pm$\,0.8 \\
+PGD-AT, $\epsilon^\star$ & 81.3\,$\pm$\,1.0 & 76.2\,$\pm$\,4.8 & 72.7\,$\pm$\,8.1 & 67.8\,$\pm$\,11.1 & 65.9\,$\pm$\,2.1 & 76.1\,$\pm$\,1.0 \\
+Constrained FS-AT & 80.0\,$\pm$\,1.2 & 79.3\,$\pm$\,0.6 & 79.0\,$\pm$\,0.6 & 78.4\,$\pm$\,0.6 & 0.6\,$\pm$\,0.3 & 79.3\,$\pm$\,1.2 \\
+\textbf{Action-AT (ours)} & 79.6\,$\pm$\,1.4 & 78.9\,$\pm$\,1.1 & 78.6\,$\pm$\,1.1 & 74.6\,$\pm$\,3.0 & 0.1\,$\pm$\,0.2 & 57.4\,$\pm$\,7.3 \\
+\textbf{Action-AT, large (ours)} & 80.1\,$\pm$\,1.3 & 79.3\,$\pm$\,0.7 & 79.2\,$\pm$\,0.7 & 78.5\,$\pm$\,0.8 & 0.1\,$\pm$\,0.1 & 60.7\,$\pm$\,6.6 \\
+\bottomrule
+\end{tabular}

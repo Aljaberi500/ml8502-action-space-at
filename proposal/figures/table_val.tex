@@ -1,0 +1,19 @@
+Thresholds set for 1\% FPR on the validation split give the test FPRs below, so the main text fixes the
+operating point on benign test flows instead. The last two columns repeat the main metric on the 73,791 test records that do not occur in the training partition.
+\begin{center}\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{Validation threshold} & \multicolumn{2}{c}{Novel test records, test threshold} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+Detector & test FPR & clean TPR & robust (medium) & robust (large) & clean TPR & FPR \\
+\midrule
+RF, clean$^\dagger$ & 3.4 & 87.8 & 22.1 & 14.4 & 77.8 & 1.0 \\
+MLP, clean & 4.0\,$\pm$\,0.2 & 89.2\,$\pm$\,0.6 & 82.2\,$\pm$\,0.6 & 75.3\,$\pm$\,1.7 & 80.4\,$\pm$\,0.6 & 1.0\,$\pm$\,0.0 \\
+PGD-AT, $\epsilon^\star/4$ & 4.5\,$\pm$\,0.3 & 89.8\,$\pm$\,0.6 & 84.8\,$\pm$\,1.7 & 82.7\,$\pm$\,1.2 & 80.5\,$\pm$\,0.6 & 1.0\,$\pm$\,0.0 \\
+PGD-AT, $\epsilon^\star$ & 3.4\,$\pm$\,0.6 & 88.1\,$\pm$\,0.8 & 83.3\,$\pm$\,0.6 & 81.5\,$\pm$\,0.7 & 80.9\,$\pm$\,0.6 & 1.0\,$\pm$\,0.0 \\
+Constrained FS-AT & 3.8\,$\pm$\,0.4 & 88.8\,$\pm$\,0.4 & 88.4\,$\pm$\,0.5 & 88.0\,$\pm$\,0.6 & 80.9\,$\pm$\,0.3 & 1.0\,$\pm$\,0.0 \\
+Action-AT (ours) & 3.8\,$\pm$\,0.4 & 88.9\,$\pm$\,0.5 & 88.3\,$\pm$\,0.4 & 87.2\,$\pm$\,0.9 & 80.9\,$\pm$\,0.6 & 1.0\,$\pm$\,0.0 \\
+Action-AT, large (ours) & 3.6\,$\pm$\,0.3 & 89.0\,$\pm$\,0.6 & 88.2\,$\pm$\,0.6 & 87.8\,$\pm$\,0.7 & 81.0\,$\pm$\,0.5 & 1.0\,$\pm$\,0.0 \\
+\bottomrule
+\end{tabular}
+\end{center}

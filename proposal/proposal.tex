@@ -1,0 +1,226 @@
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage[preprint]{icml2026}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{pifont}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\input{figures/numbers_pilot.tex}
+\input{figures/numbers_pilot_nottl.tex}
+\input{figures/numbers_extra.tex}
+% placeholders until every result file exists (never shown in the final build)
+\providecommand{\SAclean}{\textbf{??}}\providecommand{\SAdelay}{\textbf{??}}
+\providecommand{\SAgeneric}{\textbf{??}}\providecommand{\SAgenericClean}{\textbf{??}}
+\newcommand{\ft}[1]{\texttt{#1}}
+\newcommand{\yes}{\ding{51}}
+\newcommand{\no}{\ding{55}}
+\newcommand{\pa}{$\sim$}
+
+\icmltitlerunning{Action-Space Adversarial Training for Network Intrusion Detection}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Action-Space Adversarial Training for Network Intrusion Detection}
+  \begin{icmlauthorlist}
+    \icmlauthor{Ali Aljaberi}{mbzuai}
+  \end{icmlauthorlist}
+  \icmlaffiliation{mbzuai}{Mohamed bin Zayed University of Artificial Intelligence, Abu Dhabi, UAE}
+  \icmlcorrespondingauthor{Ali Aljaberi}{ali.aljaberi@mbzuai.ac.ae}
+  \icmlkeywords{adversarial training, network intrusion detection, problem-space attacks}
+  \vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Machine-learning network intrusion detectors are usually stress-tested by editing the feature vectors of captured flows, which produces records no attacker can send and says little about how to harden a detector. We model what an attacker controls on their own host instead: delaying, padding and adding packets. An exact, differentiable map, audited on all 257,673 UNSW-NB15 records, turns these integer-valued actions into consistent flow features, so gradient search can find each flow's worst realizable disguise and adversarial training can use it. In a \Nseeds-seed pilot at 1\% false-positive rate, realizable actions cut a random forest's attack detection from \RRfTpr\% to \RRfL\% and an MLP's from \RCleanTpr\% to \RCleanL\%, while feature-space PGD reports \RCleanFsU\% using records that are all internally inconsistent. Trained at the evaluated budget, action-space training is never dominated in either feature set; with all features it beats PGD-AT on both axes at every budget, and throughout it ties a constrained feature-space baseline. The project asks whether that tie breaks, and states what would settle it either way.
+\end{abstract}
+
+\section{Problem}
+\label{sec:problem}
+
+Flow-based intrusion detectors classify one summary record per connection: duration, packet and byte counts, rates and similar statistics, e.g.\ the 49 Argus/Bro features of UNSW-NB15~\citep{moustafa2015unsw}. An attacker who controls the sending host can change \emph{how} traffic is sent without changing \emph{what} it does, by waiting longer, padding payloads or adding packets. Operators who deploy flow-based detection need to know whether a detector survives this and how to make it survive; so do researchers who report robustness numbers.
+
+\textbf{What fails.} Most robustness evidence comes from editing the feature vectors of captured flows. On UNSW-NB15, FGSM, BIM, DeepFool, C\&W and JSMA cut an MLP's detection rate from 88\% to 11--19\%, yet every FGSM, BIM and DeepFool record violates basic value ranges~\citep{merzouk2022investigating}. Projecting onto network constraints afterwards still leaves 19--24\% of records invalid, and adversarial training against the repaired attack barely moves an unseen constrained one (47.7\%$\to$45\% success)~\citep{alhussien2024constraining}. A review of 316 papers found none that perturbs traffic from the attacker's own host~\citep{verkerken2026problem}. We therefore do not know how robust these detectors are, or whether hardening against realizable attacks is even needed; on CTU-13, unconstrained PGD-AT stopped a constrained attack as well as training on that attack did~\citep{dyrmishi2023empirical}.
+
+\textbf{Why now.} \citet{verkerken2026problem} show that changing one flag of an SSH brute-force tool drops detection from 1.0 to 0 in four of five models. They call for a mapping from host actions to feature changes, which would let the worst case be found by search. Our pilot (\cref{sec:pilot}) shows the cost of not searching: a single 10\,ms delay lowers a random forest's detection from \SAclean\% to \SAdelay\%.
+
+\textbf{Question.} Does adversarial training against realizable, integer-valued host actions give a Pareto-better trade-off between clean and robust detection, at a fixed false-positive rate, than feature-space adversarial training?\footnote{Code, pilot results and the scripts behind every number in this proposal: \url{https://github.com/Aljaberi500/ml8502-action-space-at}.}
+
+\section{Threat Model}
+\label{sec:threat}
+
+\textbf{Wants:} test-time evasion. A malicious flow that the detector flags should score benign while the attack still runs. Poisoning, model theft and false alarms on benign traffic are out of scope.
+\textbf{Knows:} everything (white-box). That covers architecture, weights, preprocessing, threshold and any defence, so every defence faces an adaptive attack.
+\textbf{Does:} controls only the originating host, without extra privileges. Per flow, it picks $\theta=(\Delta t,b,k)$ within a budget $\mathcal{B}$: $\Delta t\in[0,\Delta t_{\max}]$ seconds of delay spread over its packet gaps; $b\in\{0,\dots,b_{\max}\}$ payload bytes added to each source packet, capped so the mean packet stays within a 1500-byte MTU; and $k\in\{0,\dots,k_{\max}\}$ extra source packets of the flow's mean size. It cannot touch packets after they leave the host, the flow extractor, stored records, server replies, protocol, service, the model, training data or other connections. A host can also set its IP TTL; we leave that out of the action set and test its role separately (R2). The three budgets (small: 0.1\,s, 16\,B, 2 packets; medium: 0.5\,s, 64\,B, 8; large: 2\,s, 256\,B, 32) are set against benign traffic. The median benign flow lasts 0.04\,s (90th percentile 1.2\,s), sends 12 source packets and averages 73\,B per packet. We assume, but do not verify, that the attack still works after these changes. Robustness to these three actions is therefore a necessary condition only; an attacker who switches tools or command options can move flows further~\citep{verkerken2026problem}.
+
+\section{Success Metrics}
+\label{sec:metrics}
+
+Both axes are fixed before the full experiments and reported per budget.
+\textbf{Axis 1, clean utility:} true-positive rate (TPR) on unperturbed test attacks at the threshold $\tau$ that gives 1\% false-positive rate (FPR) on benign test flows.
+\textbf{Axis 2, robustness vs.\ budget:} TPR at the same $\tau$ when each malicious test flow is replaced by the strongest of two attacks: 50-step action-space PGD with three restarts, and an exhaustive 150-point grid over the budget. The budgets are nested, so an evasion found within a smaller budget also counts at every larger one.
+We fix $\tau$ on benign test flows because UNSW-NB15's benign test traffic is shifted. A validation threshold for 1\% FPR yields \ValFprMin--\ValFprMax\% test FPR across our models (\cref{app:val}), which would make the comparison unequal. The attacker never touches benign flows.
+\textbf{Supporting:} AUROC; the share of adversarial records that break the audited feature relations; evasions found only by the grid (an attack-strength check); and the median action cost of successful evasions.
+\textbf{Feature sets:} the full UNSW-NB15 features and a TTL-free set (R2); the claim must hold in both. \textbf{Decision rule:} \Nseeds{} seeds, paired by seed. Method A dominates B at a budget if, for the paired difference A$-$B, the 95\% confidence interval lies entirely above zero on at least one axis and entirely below zero on neither.
+
+\section{Related Work and Reimplemented Baselines}
+\label{sec:related}
+
+\begin{table}[t]
+\caption{Where prior work perturbs, and what it guarantees. Cons.: records consistent by construction. Int.: integer-valued counts. AT: the perturbations harden a detector (\pa: weakly, another domain, or one hand-picked variant at a time). References are in the text.}
+\label{tab:related}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Line of work & Perturbs & Cons. & Int. & AT \\
+\midrule
+Feature-space PGD & all features & \no & \no & \yes \\
+Constrained / projection & features, repaired & \pa & \pa & \yes \\
+FENCE & feature families & \yes & \pa & \pa \\
+Traffic-space search & packets & \yes & \yes & \pa \\
+\citeauthor{nasr2021defeating} & packets (not NIDS) & \yes & \yes & \yes \\
+\citeauthor{verkerken2026problem} & host commands & \yes & \yes & \pa \\
+\textbf{Ours} & host actions, via $g$ & \yes & \yes & \yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:related} compares the lines of work. Feature-space attacks and Madry PGD-AT move every feature independently~\citep{madry2018towards}. Constrained methods add penalties, repair or projection~\citep{simonetto2022unified,alhussien2024constraining,vitorino2022adaptative}. FENCE takes a gradient step on one representative feature per family and fixes dependents with hand-written rules; its adversarial-training experiments use a malicious-domain classifier~\citep{chernikova2022fence}. Traffic-space attacks delay, split or inject packets by search; they report weak or no adversarial training~\citep{hashemi2019towards,han2021evaluating,sharon2022tantra}. The closest work is \citet{nasr2021defeating}. It uses the same three actions, with remapping for discrete sizes and adversarial training, but against traffic-analysis classifiers over packet sequences, using an input-agnostic generator. \citet{verkerken2026problem} realize host-space perturbations by hand and retrain on each variant.
+
+\textbf{Our delta.} We run per-sample gradient search in the attacker's own units, through one exact flow-feature map, inside Madry-style training. We then compare it against feature-space training on the same detector at a fixed FPR. Realizable actions, recomputing dependent features and constrained adversarial training are not new, and we do not claim them.
+
+\textbf{Reimplemented baselines (same axes, \cref{sec:pilot}).} (i) A random forest~\citep{breiman2001random} and an MLP, both trained on clean data. (ii) Madry PGD-AT over all encoded features at $\epsilon^\star$ and $\epsilon^\star/4$, where $\epsilon^\star=\EpsStar$ is the median $\ell_\infty$ change that the medium budget causes. (iii) Constrained feature-space AT, which perturbs only the eight action-affected features and projects onto value ranges, monotonicity and integrality without a dependency model; this is the constraint set of projection defences~\citep{alhussien2024constraining}.
+
+\section{Method}
+\label{sec:method}
+
+\textbf{Audit first.} Before writing the map, we checked which relations the stored features obey (\cref{app:audit}). Mean packet size is $\lfloor\ft{sbytes}/\ft{spkts}+\tfrac12\rfloor$ in 100\% of records. Rate is $(\ft{spkts}+\ft{dpkts}-1)/\ft{dur}$ and source load is $8\,\ft{sbytes}(\ft{spkts}-1)/(\ft{spkts}\,\ft{dur})$ in 98--100\%.
+
+\textbf{The map $g(x,\theta)$.} With $s=\ft{spkts}$, $B=\ft{sbytes}$, $m=\ft{smean}$ and $d=\ft{dur}$:
+\begin{align*}
+s' &= s+k, \qquad B' = B + b\,s + k(m+b),\\
+d' &= d + \Delta t\cdot\mathbf{1}[s'\ge 2], \qquad m' = \lfloor B'/s' + \tfrac12\rfloor,\\
+\ft{rate}' &= (s'+\ft{dpkts}-1)/d',\\
+\ft{sload}' &= 8B'(s'-1)/(s'd'),\\
+\ft{dload}' &= \ft{dload}\cdot d/d',
+\end{align*}
+and the mean source inter-packet time grows by $1000\,\Delta t/(s'-1)$\,ms. Every other feature is fixed. The actions stay within one connection, so the cross-connection counters (\ft{ct\_*}) cannot change. Server-side features follow from our assumption that the server replies as before. Handshake timing is untouched because delays fall after the handshake. Updates are written relative to the stored record, so $g(x,0)=x$ exactly. Unit tests on all records confirm that outputs keep every audited relation, counts stay integers and packets stay within the MTU.
+
+\textbf{Attack.} We minimize the detector's logit $f(E(g(x,\theta)))$ over $\theta$ in the budget, where $E$ applies $\log(1+\cdot)$ and standardization. We optimize $u=\theta/\theta_{\max}(x)\in[0,1]^3$ with signed-gradient steps. Normalizing this way removes the mismatch between seconds, bytes and packets. Integer actions and the stored mean are rounded with a straight-through estimator~\citep{bengio2013estimating,athalye2018obfuscated}. We keep the best rounded iterate, try floor and ceiling at the end, and use three restarts. A gradient-free grid over the same budget guards against gradient masking~\citep{tramer2020adaptive}.
+
+\textbf{Training (Action-AT).} Benign flows stay clean. Each malicious flow in a batch is replaced by its 10-step PGD action, and the model minimizes binary cross-entropy~\citep{madry2018towards}; we train one model at the medium budget and one at the large budget. Only malicious flows are perturbed, as in the threat model.
+
+\textbf{Why Pareto-optimal (to be tested).} First, every training example is reachable, so the model spends no capacity on records that cannot occur (feature-space evasions are all inconsistent, F2). Second, the inner maximization targets exactly the evaluated threat: Madry's saddle point, posed in the attacker's space. A small $\epsilon$-ball misses large but structured moves: 32 extra packets is far from the original record. A large $\epsilon$-ball must cover them and fills with impossible records.
+
+\textbf{Why actions are hard to perturb.} Unlike an embedding, the action space has four obstacles. (1) Ratio features (\ft{rate}, \ft{sload}, inter-packet time) explode when duration or packet count is near zero, as it is for most attack flows; the $\log$ encoding and relative updates handle this. (2) The units are mixed; normalizing $u$ fixes this. (3) Two of the three actions are integers; we use straight-through rounding, enumeration and the grid. (4) The map is only partly known: features without a per-record formula stay frozen, and a testbed check measures the error (\cref{sec:risks}).
+
+\section{Pilot Experiments}
+\label{sec:pilot}
+
+\textbf{Setup.} We use the UNSW-NB15 partitioned set: 175,341 training and 82,332 test records. Dropping exact duplicates (same features and label) leaves \NtrainDedup{} training records. Of these, \Nval{} (15\%, stratified) form the validation set, and models train on \Nfit{}. The MLP has two hidden layers of 256 units and trains for 15 epochs with Adam, batch size 512. AT variants use 10-step inner attacks. Every model is attacked through its own gradients on all 45,332 test attacks. Results are mean\,$\pm$\,std over \Nseeds{} seeds (\NtNseeds{} for the TTL-free set).
+
+\begin{table*}[t]
+\caption{Pilot results: TPR (\%) at the threshold giving 1\% FPR on benign test flows. Attacks are adaptive, white-box and integer-valid; the action-space column takes the stronger of PGD and grid search per flow. Feature-space PGD uses $\epsilon^\star=\EpsStar$ in encoded units (uncon.: all features; constr.: eight mutable features with range, monotonicity and integer projection). $^\dagger$The random forest is attacked by grid search only.}
+\label{tab:pilot}
+\centering
+\small
+\input{figures/table_main.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/pareto.pdf}
+\caption{Clean vs.\ robust TPR at 1\% FPR for the hardened MLPs (mean\,$\pm$\,std over \Nseeds{} seeds; upper right is better). The clean MLP is off the axes at (\RCleanTpr, \RCleanM) for the medium budget and (\RCleanTpr, \RCleanL) for the large one.}
+\label{fig:pareto}
+\end{figure}
+
+\textbf{F1: realizable actions evade.} The clean MLP loses \RCleanDropM{} points of TPR at the medium budget and \RCleanDropL{} at the large one (\cref{tab:pilot}). The random forest is worse: \RRfTpr\% drops to \RRfS\% at the small budget. A fixed 10\,ms delay on every flow, with no search at all, already takes it to \SAdelay\% (\cref{app:single}). In the training partition the median attack flow lasts \DurAttMed\,$\mu$s against \DurBenMed\,ms for benign flows, and \DurAttSub\% of attack flows are shorter than 1\,ms (benign: \DurBenSub\%). Duration alone nearly separates the classes, most likely an artifact of how the attack traffic was generated, and one \texttt{sleep()} removes it. Evasions of the clean MLP at the large budget use a median of $\Delta t=\CostDt$\,s, $b=\CostB$\,B and $k=\CostK$ packets.
+
+\textbf{F2: feature-space attacks misreport the threat.} At the matched $\epsilon^\star$, unconstrained PGD leaves the clean MLP at \RCleanFsU\% TPR, against \RCleanL\% under realizable actions at the large budget; \RCleanViolU\% of its evading records break the audited relations, and so do \RCleanViolC\% of those from constrained PGD.
+
+\textbf{F3: hardening works; matching the budget matters.} Every AT variant recovers most of the loss (\cref{fig:pareto}; tests in \cref{app:pareto}). Trained at the large budget, Action-AT is dominated in none of 12 comparisons and dominates \NdomL{}: the clean MLP and both PGD-AT variants, at every budget, with \RActLTpr\% clean TPR and \RActLL\% at the large budget. Trained at the medium budget it is dominated once, by constrained FS-AT at the large budget it never trained on. Against constrained FS-AT (\RFsconTpr\% clean, \RFsconL\% at large) the large-budget model ties at every budget: $+1.0$ clean, $-0.2$ to $-0.4$ robust, all within the intervals.
+
+\textbf{F4: the TTL shortcut hides fragility.} Without TTL features the clean MLP falls from \NtRCleanTpr\% to \NtRCleanL\% at the large budget and the random forest to \NtRRfL\% (\cref{app:ttl}). Unconstrained PGD-AT becomes unstable (\NtRPgdL\,$\pm$\,\NtRPgdStdL\%), while large-budget Action-AT (\NtRActLL\,$\pm$\,\NtRActLStdL\%) and constrained FS-AT (\NtRFsconL\,$\pm$\,\NtRFsconStdL\%) again tie.
+
+\textbf{F5: the attack is strong.} Grid search adds at most \GridOnlyMax\% evasions to PGD for any model and budget, and the reported robustness already counts them, so masked gradients are unlikely to explain it.
+
+\section{Falsification and Risks}
+\label{sec:risks}
+
+\textbf{What falsifies the claim.} Pareto-optimality fails if any baseline dominates Action-AT, trained at the evaluated budget, at any budget and in either feature set (\cref{sec:metrics}). The pilot already rejected the version where training and evaluation budgets differ (F3), so the full study tests the matched version only, and every baseline also gets a training budget matched to each evaluation budget ($\epsilon$ re-matched for the large budget). A second, weaker outcome is the one the pilot points to: Action-AT ties constrained FS-AT on both axes everywhere. Then dependency modelling is needed to \emph{evaluate} detectors (F1, F2) but not to \emph{harden} them beyond mutability, monotonicity and integer constraints, extending \citet{dyrmishi2023empirical} to constrained baselines; we would report exactly that.
+
+\textbf{(R1) Map fidelity.} \citet{verkerken2026problem} show that consistent edits to captured records can still disagree with real traffic. We will replay chosen actions for three tools (port scan, SSH brute force, HTTP flood) in an isolated container testbed, run Argus, and report the error between $g$ and the measured features. If the error is large, claims are limited to the modelled features.
+
+\textbf{(R2) Shortcuts.} TTL features alone classify \TTLacc\% of test flows (majority class: \Majacc\%), so robustness could come from a feature the actions cannot touch. The pilot already reruns every method without them (F4, \cref{app:ttl}), and the full study treats both feature sets as primary.
+
+\textbf{(R3) Weak attack.} Beyond the grid check, we will use more restarts, budgets beyond the training budget, and a transfer attack from other models.
+
+\textbf{(R4) Data artifacts.} 8,541 test records also appear in training. We report results on the \NtestNovel{} novel test records too (\cref{app:val}).
+\textbf{(R5) Scope.} One dataset, binary labels.
+
+\section{Compute and Plan}
+\label{sec:compute}
+
+Everything above ran on one Apple M5 Pro laptop CPU. A clean MLP trains in about \RCleanTrainS\,s and AT variants in \RPgdTrainS--\RActTrainS\,s. Evaluating one model under all attacks takes about \RActAttackS\,s, and the \Nseeds-seed pilot took \PilotMinutes{} minutes with the TTL-free run going alongside. The full study runs every method with \Nseeds{} seeds over these ablations: action subsets, training budget, clean/adversarial mixture, TTL-free features and larger budgets. We expect under 10 CPU-hours. The testbed needs Docker and Argus on the same laptop, and the course GPUs are a fallback.
+
+\textbf{Status.} Done: the feature audit, the map $g$ with its unit tests, the attacks, the \Nseeds-seed pilot, the TTL-free ablation and the decision-rule test. In progress, with no results claimed here: the testbed check of $g$ against Argus (R1); re-training every baseline at a budget matched to each evaluation budget, with $\epsilon$ re-matched for the large budget; more seeds for the TTL-free set; the ablations above; and the transfer attack (R3). Code for all finished parts is at \url{https://github.com/Aljaberi500/ml8502-action-space-at}.
+
+\textbf{Ethics and disclosure.} Our attacks run only against a public benchmark. The actions are generic traffic shaping already described in prior work~\citep{hashemi2019towards,nasr2021defeating,verkerken2026problem}. The testbed is isolated from other networks. The code ships with the defence it motivates.
+
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+\newpage
+\appendix
+\onecolumn
+
+\section{Feature Audit}
+\label{app:audit}
+\Cref{tab:audit} lists the relations $g$ preserves. Each is checked on the records where it applies, e.g.\ positive duration for rates. The source inter-packet time is bounded by, rather than equal to, duration divided by the gaps, because the source's packets need not span the whole flow.
+
+\begin{table}[h]
+\caption{UNSW-NB15 feature relations: share of applicable records that satisfy each (rate within 0.1\%, loads within 2\%).}
+\label{tab:audit}
+\centering
+\small
+\input{figures/table_audit.tex}
+\end{table}
+
+\section{Decision-Rule Test}
+\label{app:pareto}
+Paired differences (Action-AT minus baseline, percentage points) over \Nseeds{} seeds with 95\% $t$-intervals. A verdict of dominance requires an interval entirely above zero on one axis and none entirely below zero (\cref{sec:metrics}).
+\begin{center}\small
+\input{figures/table_pareto.tex}
+\end{center}
+
+\section{Validation-Calibrated Thresholds and Novel Test Records}
+\label{app:val}
+\input{figures/table_val.tex}
+
+\section{TTL-Free Feature Set}
+\label{app:ttl}
+Same protocol as \cref{tab:pilot} with \ft{sttl}, \ft{dttl} and \ft{ct\_state\_ttl} removed (\NtNseeds{} seeds). TPR (\%) at 1\% FPR on benign test flows.
+\begin{center}\small
+\input{figures/table_main_pilot_nottl.tex}
+\end{center}
+Decision-rule test for the TTL-free set (same format as \cref{app:pareto}):
+\begin{center}\small
+\input{figures/table_pareto_pilot_nottl.tex}
+\end{center}
+
+\newpage
+\section{Single Fixed Actions}
+\label{app:single}
+\input{figures/table_single.tex}
+
+\end{document}
