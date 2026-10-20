@@ -1,25 +1,49 @@
-# Action-space adversarial training for NIDS: pilot code
+# Action-space adversarial training for NIDS: code
 
-Supplementary code for the ML8502 project proposal. Everything runs on a laptop CPU.
+Everything runs on a laptop CPU.
 
 ```bash
 python3.12 -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-./reproduce.sh
+./reproduce.sh          # pilot + proposal numbers
+./run_study.sh          # full study (350 models)
+./run_followups.sh      # transfer, strength, budget sweep
+../.venv/bin/python report_study.py
 ```
 
 Data: the UNSW-NB15 partitioned CSVs, placed in `../data/` as described in
 `../data/README.md` (the official file names are swapped; hashes are listed there).
+
+## Shared pieces
 
 | File | What it does |
 |---|---|
 | `common.py` | Paths, loading, feature encoding (log1p + standardisation, one-hot). |
 | `audit.py`, `audit_table.py` | Which feature relations hold, duplicates, split overlap, TTL shortcut. |
 | `actionmap.py` | The map g(x, θ) from host actions (delay, padding, extra packets) to flow features, plus the budgets. |
-| `test_actionmap.py` | Checks g(x, 0) = x exactly, consistency, integrality, monotonicity and the MTU cap. |
+| `test_actionmap.py` | Checks g(x, 0) = x exactly, consistency at every budget, integrality, monotonicity, the mean-packet MTU cap, and the review's worked examples. |
 | `attacks.py` | Action-space PGD (straight-through rounding, restarts, floor/ceil search), grid search, feature-space PGD (unconstrained and constrained), consistency checks. |
+
+## Pilot (proposal)
+
+| File | What it does |
+|---|---|
 | `run.py` | Trains RF, clean MLP, PGD-AT (two ε), constrained feature-space AT and Action-AT; evaluates all attacks at 1% FPR. |
 | `single_actions.py` | Effect of one fixed action on every malicious test flow. |
-| `report.py`, `extra_tables.py` | Tables, figure, LaTeX macros and the paired decision-rule test used in the proposal. |
+| `report.py`, `extra_tables.py` | Tables, figure and LaTeX macros used in the proposal. |
+| `reproduce.sh` | Runs all of the above. |
 
-Every number quoted in the proposal is generated into `../proposal/figures/*.tex`;
-none is typed by hand.
+## Full study (report)
+
+| File | What it does |
+|---|---|
+| `study.py` | Trains one detector per (method, seed, feature set) and saves, for every test flow, the clean score and the lowest logit each attack reaches (nested budgets), plus the actions found. Methods: `clean`, `rf`, `pgd:B`, `pgdq:B`, `fscon:B`, `act:B`, and the ablations `actsub:large:SUB`, `actmix:large`. |
+| `run_study.sh` | The full design: 14 methods × 10 seeds × 2 feature sets, plus 7 ablations × 10 seeds. |
+| `analyze.py` | Thresholds (test, held-out benign half, validation, 0.1% and 5% FPR), metrics including novel test flows, paired tests, the decision rule (dominance = improvement + non-inferiority within δ = 1; equivalence = TOST), Holm correction. |
+| `transfer.py` | Replays the actions found against each model on every other model (same seed); union attack. |
+| `strength.py` | 200-step × 10-restart PGD at two step sizes plus an 891-point grid on 5,000 test attacks. |
+| `budget_curve.py` | Robust TPR for budgets from 0.025× to 2× the large budget. |
+| `run_followups.sh` | Runs the three scripts above for both feature sets. |
+| `report_study.py` | The tables, figures and LaTeX number macros used by `../report/report.tex` (written to `../report/generated/`), and the per-seed `metrics.json` files. |
+
+Tables, figures and most numbers in the proposal and the report are generated into
+`.tex` files; the few remaining numbers in the prose are read off those generated tables.

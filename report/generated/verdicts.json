@@ -1,0 +1,126 @@
+{
+ "full": [
+  [
+   "small",
+   "fscon:small",
+   "A dominates"
+  ],
+  [
+   "small",
+   "pgd:small",
+   "A dominates"
+  ],
+  [
+   "small",
+   "pgdq:small",
+   "A dominates"
+  ],
+  [
+   "small",
+   "clean",
+   "A dominates"
+  ],
+  [
+   "medium",
+   "fscon:medium",
+   "A dominates"
+  ],
+  [
+   "medium",
+   "pgd:medium",
+   "A dominates"
+  ],
+  [
+   "medium",
+   "pgdq:medium",
+   "A dominates"
+  ],
+  [
+   "medium",
+   "clean",
+   "A dominates"
+  ],
+  [
+   "large",
+   "fscon:large",
+   "A dominates"
+  ],
+  [
+   "large",
+   "pgd:large",
+   "A dominates"
+  ],
+  [
+   "large",
+   "pgdq:large",
+   "A dominates"
+  ],
+  [
+   "large",
+   "clean",
+   "A dominates"
+  ]
+ ],
+ "nottl": [
+  [
+   "small",
+   "fscon:small",
+   "A dominates"
+  ],
+  [
+   "small",
+   "pgd:small",
+   "A dominates"
+  ],
+  [
+   "small",
+   "pgdq:small",
+   "A dominates"
+  ],
+  [
+   "small",
+   "clean",
+   "A dominates"
+  ],
+  [
+   "medium",
+   "fscon:medium",
+   "A dominates"
+  ],
+  [
+   "medium",
+   "pgd:medium",
+   "inconclusive"
+  ],
+  [
+   "medium",
+   "pgdq:medium",
+   "A dominates"
+  ],
+  [
+   "medium",
+   "clean",
+   "A dominates"
+  ],
+  [
+   "large",
+   "fscon:large",
+   "inconclusive"
+  ],
+  [
+   "large",
+   "pgd:large",
+   "A dominates"
+  ],
+  [
+   "large",
+   "pgdq:large",
+   "A dominates"
+  ],
+  [
+   "large",
+   "clean",
+   "inconclusive"
+  ]
+ ]
+}
