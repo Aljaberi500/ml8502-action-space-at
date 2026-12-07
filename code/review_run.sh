@@ -21,3 +21,4 @@ $PY review_extended_attack.py nottl 0 1 2 3 4 --methods $X > $LOG/ext_nottl_a.lo
 $PY review_extended_attack.py nottl 5 6 7 8 9 --methods $X > $LOG/ext_nottl_b.log 2>&1 &
 wait
 echo "extended done"
+$PY review_aggregate.py

@@ -26,18 +26,18 @@ def nc(name, val):
 
 def label(m):
     if m == "clean":
-        return "MLP, clean"
+        return "Neural Network (MLP)"
     if m == "rf":
-        return r"Random forest$^\dagger$"
+        return r"Random Forest$^\dagger$"
     k, *rest = m.split(":")
     B = rest[0] if rest else ""
     eps = {"small": r"\epsilon_S", "medium": r"\epsilon_M", "large": r"\epsilon_L"}.get(B, "")
     if k == "pgd":
-        return rf"PGD-AT, ${eps}$"
+        return rf"Free-edit (PGD-AT), ${eps}$"
     if k == "pgdq":
-        return rf"PGD-AT, ${eps}/4$"
+        return rf"Free-edit (PGD-AT), ${eps}/4$"
     if k == "fscon":
-        return rf"Constrained FS-AT, ${eps}$"
+        return rf"Limited-edit (FS-AT), ${eps}$"
     if k == "act":
         return rf"\textbf{{Action-AT, {B}}}"
     if k == "actsub":
@@ -126,7 +126,7 @@ for (feat, B, ax), pv in adj_map.items():
 for (feat, B, ax), pv in zip(primary_keys, primary_p):
     nc(f"{'F' if feat == 'full' else 'N'}Raw{B[0].upper()}{'C' if ax == 'clean' else 'R'}", f"{pv:.3f}")
 print("primary family (raw, holm):", [(k, round(a, 4), round(b, 3)) for k, a, b in zip(primary_keys, primary_p, adj)])
-# family-wise version of the primary comparison (Action-AT vs constrained FS-AT, matched budgets):
+# family-wise version of the primary comparison (Action-AT vs FS-AT, matched budgets):
 # superiority needs Holm-adjusted (two-sided) p < .05; non-inferiority needs the one-sided
 # Bonferroni-adjusted lower bound (12 tests) above -delta.
 from scipy import stats as _st
@@ -195,7 +195,7 @@ for feat, (M, info, runs) in results.items():
         for B in ["large"]:
             c, r = paired(M, f"act:{B}", f"fscon:{B}", "clean", view), paired(M, f"act:{B}", f"fscon:{B}", B, view)
             if c and r:
-                rows.append(" & ".join(["", r"\emph{Action-AT $-$ constr.\ FS-AT}", "", fmt_ci(c), fmt_ci(r)]) + r" \\")
+                rows.append(" & ".join(["", r"\emph{Action-AT $-$ FS-AT}", "", fmt_ci(c), fmt_ci(r)]) + r" \\")
         rows.append(r"\midrule")
     (G / f"table_views_{feat}.tex").write_text(r"""\begin{tabular}{@{}llccc@{}}
 \toprule
@@ -451,8 +451,8 @@ if "full" in results:
 plt.rcParams.update({"pdf.fonttype": 42, "font.size": 7, "axes.titlesize": 7, "axes.labelsize": 7, "legend.fontsize": 6,
                      "xtick.labelsize": 6, "ytick.labelsize": 6, "font.family": "serif",
                      "mathtext.fontset": "dejavuserif"})
-style = {"pgd": ("s", "#2171b5", r"PGD-AT, $\epsilon_B$"), "pgdq": ("s", "#9ecae1", r"PGD-AT, $\epsilon_B/4$"),
-         "fscon": ("^", "#6a51a3", r"Constrained FS-AT, $\epsilon_B$"), "act": ("*", "#d94801", "Action-AT at budget B (ours)")}
+style = {"pgd": ("s", "#2171b5", r"Free-edit (PGD-AT), $\epsilon_B$"), "pgdq": ("s", "#9ecae1", r"Free-edit (PGD-AT), $\epsilon_B/4$"),
+         "fscon": ("^", "#6a51a3", r"Limited-edit (FS-AT), $\epsilon_B$"), "act": ("*", "#d94801", "Action-AT at budget B (ours)")}
 feats = list(results)
 fig, axes = plt.subplots(len(feats), 3, figsize=(6.75, 2.0 * len(feats)), squeeze=False)
 for i, feat in enumerate(feats):
@@ -486,8 +486,8 @@ fig.savefig(ST / "pareto_matched_preview.png", dpi=200, bbox_inches="tight")
 
 # ---------------------------------------------------------------- figure: robust TPR across operating points
 FPRS = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10]
-roc_m = {"clean": ("#7f7f7f", "MLP, clean"), "pgd:small": ("#08306b", r"PGD-AT, $\epsilon_S$"), "pgd:large": ("#2171b5", r"PGD-AT, $\epsilon_L$"),
-         "pgdq:large": ("#9ecae1", r"PGD-AT, $\epsilon_L/4$"), "fscon:large": ("#6a51a3", r"Constrained FS-AT, $\epsilon_L$"),
+roc_m = {"clean": ("#7f7f7f", "Neural Network (MLP)"), "pgd:small": ("#08306b", r"Free-edit (PGD-AT), $\epsilon_S$"), "pgd:large": ("#2171b5", r"Free-edit (PGD-AT), $\epsilon_L$"),
+         "pgdq:large": ("#9ecae1", r"Free-edit (PGD-AT), $\epsilon_L/4$"), "fscon:large": ("#6a51a3", r"Limited-edit (FS-AT), $\epsilon_L$"),
          "act:large": ("#d94801", "Action-AT, large (ours)")}
 fig, axes = plt.subplots(1, len(feats), figsize=(6.75, 2.3), squeeze=False)
 roc_out = {}
@@ -527,8 +527,8 @@ curves = {f: json.loads((ST / f / "budget_curve.json").read_text()) for f in fea
 if curves:
     fig, axes = plt.subplots(1, len(curves), figsize=(6.75, 2.1), squeeze=False)
     cols = {"clean": "#7f7f7f", "pgdq:large": "#9ecae1", "pgd:large": "#2171b5", "fscon:large": "#6a51a3", "act:large": "#d94801"}
-    labs = {"clean": "MLP, clean", "pgdq:large": r"PGD-AT, $\epsilon_L/4$", "pgd:large": r"PGD-AT, $\epsilon_L$",
-            "fscon:large": r"Constrained FS-AT, $\epsilon_L$",
+    labs = {"clean": "Neural Network (MLP)", "pgdq:large": r"Free-edit (PGD-AT), $\epsilon_L/4$", "pgd:large": r"Free-edit (PGD-AT), $\epsilon_L$",
+            "fscon:large": r"Limited-edit (FS-AT), $\epsilon_L$",
             "act:large": "Action-AT, large (ours)"}
     for ax, (feat, C) in zip(axes[0], curves.items()):
         xs = [0] + C["scales"]

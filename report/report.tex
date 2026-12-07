@@ -34,13 +34,13 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-This report completes the study set out in our project proposal. We ask whether adversarial training against modelled host actions improves the trade-off between clean and robust detection for flow-based intrusion detectors, compared with feature-space adversarial training. The actions are continuous delays and integer-valued padding and packet counts, mapped to flow features by an audited action-to-feature model. We trained and attacked \NumModels{} detectors on UNSW-NB15. The design uses ten seeds, two feature sets (all features, and a set without TTL features) and three attacker budgets, with every baseline retrained at each budget and its feature-space radius re-matched. At 1\% false-positive rate (FPR), modelled actions cut a random forest's detection rate from \FrfTpr\% to \FrfL\% and a clean MLP's from \FcleanTpr\% to \FcleanL\% (\NcleanL\% without TTL features). Unconstrained feature-space evaluation ranks the hardened models in the opposite order to the action-space attack. Under the pre-registered rule (a significant improvement on one axis and non-inferiority within one point on the other), no baseline dominates Action-AT in any of \TotAll{} comparisons, and Action-AT dominates in \DomAll. Against constrained feature-space adversarial training the gains are at most a few points. After Holm correction, they hold at the small budget in both feature sets and at the medium budget with all features. They shrink or vanish on test flows absent from training and under validation-set thresholds. At 0.1\% FPR, PGD-AT with a small radius beats Action-AT on both axes. A much stronger attack lowers any model's robust detection rate by at most \StrongDropMax{} points, and transfer attacks by at most \UnionGapMax{} points. A detector that never sees the eight action-affected features comes within about one point of Action-AT. An offline comparison with the Argus flow extractor shows that the action model mispredicts byte counts by 6--14\% and holds fixed several features that the actions move; an attacker who also uses handshake timing and the TTL defeats every detector we trained. We have not validated the action model on a live network.
+This report completes the study set out in our project proposal. We ask whether adversarial training against modelled host actions improves the trade-off between clean and robust detection for flow-based intrusion detectors, compared with feature-space adversarial training. The actions are continuous delays and integer-valued padding and packet counts, mapped to flow features by an audited action-to-feature model. We trained and attacked \NumModels{} detectors on UNSW-NB15. The design uses ten seeds, two feature sets (all features, and a set without TTL features) and three attacker budgets, with every baseline retrained at each budget and its feature-space radius re-matched. At 1\% false-positive rate (FPR), modelled actions cut a Random Forest's detection rate from \FrfTpr\% to \FrfL\% and a neural network's (MLP) from \FcleanTpr\% to \FcleanL\% (\NcleanL\% without TTL features). Unconstrained feature-space evaluation ranks the hardened models in the opposite order to the action-space attack. Under the pre-registered rule (a significant improvement on one axis and non-inferiority within one point on the other), no baseline dominates Action-AT in any of \TotAll{} comparisons, and Action-AT dominates in \DomAll. Against limited-edit (constrained feature-space) adversarial training the gains are at most a few points. After Holm correction, they hold at the small budget in both feature sets and at the medium budget with all features. They shrink or vanish on test flows absent from training and under validation-set thresholds. At 0.1\% FPR, PGD-AT with a small radius beats Action-AT on both axes. A much stronger attack lowers any model's robust detection rate by at most \StrongDropMax{} points, and transfer attacks by at most \UnionGapMax{} points. A detector that never sees the eight action-affected features comes within about one point of Action-AT. An offline comparison with the Argus flow extractor shows that the action model mispredicts byte counts by 6--14\% and holds fixed several features that the actions move; an attacker who also uses handshake timing and the TTL defeats every detector we trained. We have not validated the action model on a live network.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
 
-Flow-based intrusion detectors classify one summary record per connection. An attacker who controls the sending host can change how the traffic is sent (wait longer, pad payloads, add packets) without changing what it does. Our proposal asked whether hardening a detector against exactly these moves gives a better trade-off between detecting unmodified attacks (clean TPR) and detecting attacks after the attacker's best move (robust TPR) than standard feature-space adversarial training. Both are measured at a fixed FPR. The pilot (5 seeds; 3 without TTL) showed that Action-AT beats unconstrained PGD-AT. Against constrained feature-space training it found no statistically significant difference, and its baselines were not trained at every budget.
+Flow-based intrusion detectors classify one summary record per connection. An attacker who controls the sending host can change how the traffic is sent (wait longer, pad payloads, add packets) without changing what it does. Our proposal asked whether hardening a detector against exactly these moves gives a better trade-off between detecting unmodified attacks (clean TPR) and detecting attacks after the attacker's best move (robust TPR) than standard feature-space adversarial training. Both are measured at a fixed FPR. The pilot (5 seeds; 3 without TTL) showed that Action-AT beats free-edit training (PGD-AT). Against limited-edit (constrained feature-space) training it found no statistically significant difference, and its baselines were not trained at every budget.
 
 \textbf{What this report adds.}
 (i) Every baseline is retrained at each attacker budget, with its feature-space radius re-matched to that budget.
@@ -53,10 +53,10 @@ Flow-based intrusion detectors classify one summary record per connection. An at
 \Cref{sec:review} maps each review comment on the proposal to the change that answers it.
 
 \textbf{Findings.}
-\textbf{F1.} Modelled actions break undefended detectors; the random forest falls to \FrfL\% (\cref{sec:res-eval}).
+\textbf{F1.} Modelled actions break undefended detectors; the Random Forest falls to \FrfL\% (\cref{sec:res-eval}).
 \textbf{F2.} Feature-space evaluation misreports both the threat and the ranking of defences (\cref{sec:res-eval}).
 \textbf{F3.} At the pre-registered operating point Action-AT is never dominated. Against every trained baseline, from all training budgets, it wins all \FAllN{} comparisons with all features and \NAllDom{} of \NAllN{} without TTL (\cref{sec:res-matched}).
-\textbf{F4.} Its advantage over constrained feature-space training is small and depends on the evaluation protocol (\cref{sec:res-protocol}).
+\textbf{F4.} Its advantage over limited-edit training (FS-AT) is small and depends on the evaluation protocol (\cref{sec:res-protocol}).
 \textbf{F5.} The evaluation attack is close to the strongest we could find (\cref{sec:res-strength}).
 \textbf{F6.} All three actions are needed in training (\cref{sec:res-ablation}).
 \textbf{F7.} Removing the eight action-affected features gives nearly the same robustness for about one point of clean TPR; random actions are 1.3 to 2.3 points less robust with all features (\cref{sec:res-simple}).
@@ -92,12 +92,12 @@ Unit tests (\ft{code/test\_actionmap.py}) run on every record at every budget. T
 
 \textbf{Detectors.} All neural detectors share one MLP (two hidden layers of 256 units, 15 epochs of Adam at learning rate $10^{-3}$, batch size 512). Adversarial variants replace each malicious flow in a batch with its 10-step attack; benign flows stay clean. For each budget $B\in\{S,M,L\}$ we train four detectors:
 \begin{itemize}
-\item Madry PGD-AT over all features at $\epsilon_B$~\citep{madry2018towards};
+\item free-edit training (PGD-AT): Madry training over all features at $\epsilon_B$~\citep{madry2018towards};
 \item the same at $\epsilon_B/4$;
-\item constrained feature-space AT (FS-AT) at $\epsilon_B$, which uses the constraint set of projection defences~\citep{alhussien2024constraining};
+\item limited-edit training (FS-AT) at $\epsilon_B$: constrained feature-space PGD, which uses the constraint set of projection defences~\citep{alhussien2024constraining};
 \item Action-AT at budget $B$.
 \end{itemize}
-The matched radius $\epsilon_B$ is the median $\ell_\infty$ change in the action-affected encoded features when the whole budget $B$ is used: $\epsilon_S=\FEpsS$, $\epsilon_M=\FEpsM$ and $\epsilon_L=\FEpsL$. A clean MLP and a 200-tree random forest complete the set. The forest is attacked by the grid only, so its robust numbers are upper bounds. Each of the 14 detectors is trained with 10 seeds in both feature sets. Seven further Action-AT variants serve as ablations: the six non-empty proper subsets of the three actions, and a 50\% clean/adversarial mixture. They are trained with all features at the large budget.
+The matched radius $\epsilon_B$ is the median $\ell_\infty$ change in the action-affected encoded features when the whole budget $B$ is used: $\epsilon_S=\FEpsS$, $\epsilon_M=\FEpsM$ and $\epsilon_L=\FEpsL$. A Neural Network (MLP) with no defence and a 200-tree Random Forest complete the set. The forest is attacked by the grid only, so its robust numbers are upper bounds. Each of the 14 detectors is trained with 10 seeds in both feature sets. Seven further Action-AT variants serve as ablations: the six non-empty proper subsets of the three actions, and a 50\% clean/adversarial mixture. They are trained with all features at the large budget.
 
 \textbf{Metrics.} Clean TPR is the detection rate on unmodified test attacks at the threshold $\tau$ that gives the target FPR on benign flows. Robust TPR is the detection rate at the same $\tau$ after the evaluation attack. The primary threshold gives 1\% FPR on the benign test flows. It supports a retrospective comparison at one empirical FPR, but it does not show that a threshold chosen in advance would keep that FPR. We therefore report two deployment-style views as well:
 \begin{itemize}
@@ -112,7 +112,7 @@ The matched radius $\epsilon_B$ is the median $\ell_\infty$ change in the action
 \item \emph{Trade-off}: both A and B meet the dominance condition.
 \item \emph{Inconclusive}: none of the above.
 \end{itemize}
-The primary family is Action-AT against constrained FS-AT at matched budgets (2 feature sets $\times$ 3 budgets $\times$ 2 axes). For this family we also report Holm-adjusted $p$-values and Bonferroni-adjusted non-inferiority bounds. As sensitivity checks we vary $\delta\in\{0.5,2\}$ and the operating point (0.1\% and 5\% FPR).
+The primary family is Action-AT against FS-AT at matched budgets (2 feature sets $\times$ 3 budgets $\times$ 2 axes). For this family we also report Holm-adjusted $p$-values and Bonferroni-adjusted non-inferiority bounds. As sensitivity checks we vary $\delta\in\{0.5,2\}$ and the operating point (0.1\% and 5\% FPR).
 
 \section{Results}
 \label{sec:results}
@@ -129,7 +129,7 @@ The primary family is Action-AT against constrained FS-AT at matched budgets (2 
 \subsection{Action-space attacks break undefended detectors, and feature-space evaluation misranks defences (F1, F2)}
 \label{sec:res-eval}
 
-\Cref{tab:main} gives the main numbers. Even the small budget (0.1\,s, 16\,B, 2 packets) cuts the random forest from \FrfTpr\% to \FrfS\%, and the large one to \FrfL\%. The clean MLP keeps more: \FcleanL\% at the large budget with all features. Without TTL features it falls from \NcleanTpr\% to \NcleanL\%, because with TTL it can lean on features the attacker leaves alone in our threat model.
+\Cref{tab:main} gives the main numbers. Even the small budget (0.1\,s, 16\,B, 2 packets) cuts the Random Forest from \FrfTpr\% to \FrfS\%, and the large one to \FrfL\%. The neural network (MLP) keeps more: \FcleanL\% at the large budget with all features. Without TTL features it falls from \NcleanTpr\% to \NcleanL\%, because with TTL it can lean on features the attacker leaves alone in our threat model.
 
 \begin{table*}[t]
 \caption{The same detectors under feature-space attacks at radius $\epsilon_M$ and under the action-space attack at the large budget (TPR at 1\% FPR). ``\% inconsistent'': share of feature-space evasions that break at least one audited relation (mean packet size, rate or source load). Both feature-space attacks rank the defences differently from the action-space attack.}
@@ -140,7 +140,7 @@ The primary family is Action-AT against constrained FS-AT at matched budgets (2 
 \input{generated/table_fs.tex}
 \end{table*}
 
-\Cref{tab:fs} shows what a feature-space evaluation of the same models would report. Unconstrained PGD drives the clean MLP to \FcleanFsU\% TPR, and \FcleanFsUViol\% of the records it produces break the audited relations, so the attack overstates the threat. Unconstrained PGD also reverses the ranking of defences. It puts the two PGD-AT models first (\FpgdqLFsU\% and \FpgdLFsU\%), with constrained FS-AT (\FfsconLFsU\%) and Action-AT (\FactLFsU\%) at the bottom. Under the action-space attack the order is the reverse: Action-AT (\FactLL\%) and constrained FS-AT (\FfsconLL\%) first, then PGD-AT at $\epsilon_L/4$ (\FpgdqLL\%) and at $\epsilon_L$ (\FpgdLL\%). Constrained feature-space PGD is closer, but it still puts constrained FS-AT \(\approx\)7 points above Action-AT (\FfsconLFsC\% vs.\ \FactLFsC\%), a gap that does not exist under the action-space attack. Almost all of its evasions (\FactLFsCViol\% for Action-AT) also break an audited relation. Unconstrained feature-space evaluation would have picked PGD-AT at $\epsilon_L/4$, which ranks third of the four hardened models under the action-space attack. Constrained feature-space evaluation ranks Action-AT below PGD-AT at $\epsilon_L/4$, although the action-space attack rates it level with the best baseline.
+\Cref{tab:fs} shows what a feature-space evaluation of the same models would report. Unconstrained PGD drives the neural network (MLP) to \FcleanFsU\% TPR, and \FcleanFsUViol\% of the records it produces break the audited relations, so the attack overstates the threat. Unconstrained PGD also reverses the ranking of defences. It puts the two PGD-AT models first (\FpgdqLFsU\% and \FpgdLFsU\%), with FS-AT (\FfsconLFsU\%) and Action-AT (\FactLFsU\%) at the bottom. Under the action-space attack the order is the reverse: Action-AT (\FactLL\%) and FS-AT (\FfsconLL\%) first, then PGD-AT at $\epsilon_L/4$ (\FpgdqLL\%) and at $\epsilon_L$ (\FpgdLL\%). Constrained feature-space PGD is closer, but it still puts FS-AT \(\approx\)7 points above Action-AT (\FfsconLFsC\% vs.\ \FactLFsC\%), a gap that does not exist under the action-space attack. Almost all of its evasions (\FactLFsCViol\% for Action-AT) also break an audited relation. Unconstrained feature-space evaluation would have picked PGD-AT at $\epsilon_L/4$, which ranks third of the four hardened models under the action-space attack. Constrained feature-space evaluation ranks Action-AT below PGD-AT at $\epsilon_L/4$, although the action-space attack rates it level with the best baseline.
 
 \subsection{Budget-matched hardening (F3)}
 \label{sec:res-matched}
@@ -148,23 +148,23 @@ The primary family is Action-AT against constrained FS-AT at matched budgets (2 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{generated/pareto_matched.pdf}
-\caption{Clean vs.\ robust TPR at 1\% FPR for the hardened MLPs, each trained and evaluated at the same budget (mean\,$\pm$\,std over 10 seeds; upper right is better). Top: all features; bottom: TTL-free. The clean MLP is below every panel (robust TPR \FcleanS, \FcleanM{} and \FcleanL\% at the small, medium and large budgets with all features; \NcleanS, \NcleanM{} and \NcleanL\% without TTL).}
+\caption{Clean vs.\ robust TPR at 1\% FPR for the hardened MLPs, each trained and evaluated at the same budget (mean\,$\pm$\,std over 10 seeds; upper right is better). Top: all features; bottom: TTL-free. The neural network (MLP) is below every panel (robust TPR \FcleanS, \FcleanM{} and \FcleanL\% at the small, medium and large budgets with all features; \NcleanS, \NcleanM{} and \NcleanL\% without TTL).}
 \label{fig:pareto}
 \end{figure*}
 
-\Cref{fig:pareto} shows each method trained and evaluated at the same budget. All adversarial-training variants recover most of what the clean MLP loses. Action-AT and constrained FS-AT sit in the upper right in every panel.
+\Cref{fig:pareto} shows each method trained and evaluated at the same budget. All adversarial-training variants recover most of what the neural network (MLP) loses. Action-AT and FS-AT sit in the upper right in every panel.
 
-Across the 24 matched comparisons of Action-AT with constrained FS-AT, PGD-AT ($\epsilon_B$ and $\epsilon_B/4$) and the clean MLP, Action-AT dominates in \FMatchedDom{} of \FMatchedN{} with all features and \NMatchedDom{} of \NMatchedN{} without TTL. No baseline dominates it (\cref{tab:decisions}). The radius rule matches $\epsilon$ to how far the actions move features, which is not necessarily the best radius for PGD-AT. Indeed, PGD-AT at $\epsilon_L$ is less robust at the large budget (\FpgdLL\%) than PGD-AT at $\epsilon_S$ (\FpgdSL\%). We therefore also compare Action-AT trained at budget $B$ with \emph{every} trained baseline, from all three training budgets, evaluated at $B$. This amounts to choosing each baseline's radius after seeing the test results, which favours the baselines. Action-AT dominates all \FAllN{} such comparisons with all features. Without TTL it dominates \NAllDom{} of \NAllN{}; the others are inconclusive, and none favours the baseline (\cref{tab:allbase}).
+Across the 24 matched comparisons of Action-AT with FS-AT, PGD-AT ($\epsilon_B$ and $\epsilon_B/4$) and the neural network (MLP), Action-AT dominates in \FMatchedDom{} of \FMatchedN{} with all features and \NMatchedDom{} of \NMatchedN{} without TTL. No baseline dominates it (\cref{tab:decisions}). The radius rule matches $\epsilon$ to how far the actions move features, which is not necessarily the best radius for PGD-AT. Indeed, PGD-AT at $\epsilon_L$ is less robust at the large budget (\FpgdLL\%) than PGD-AT at $\epsilon_S$ (\FpgdSL\%). We therefore also compare Action-AT trained at budget $B$ with \emph{every} trained baseline, from all three training budgets, evaluated at $B$. This amounts to choosing each baseline's radius after seeing the test results, which favours the baselines. Action-AT dominates all \FAllN{} such comparisons with all features. Without TTL it dominates \NAllDom{} of \NAllN{}; the others are inconclusive, and none favours the baseline (\cref{tab:allbase}).
 
 \begin{table*}[t]
-\caption{Primary family: Action-AT minus constrained FS-AT at matched budgets (percentage points, 10 seeds, threshold at 1\% FPR on benign test flows). Holm $p$: two-sided, adjusted over the 12 tests. Lower bound: one-sided Bonferroni-adjusted bound used for non-inferiority (margin $-1$). Family-wise verdict: dominance needs Holm $p<.05$ on one axis and a lower bound above $-1$ on the other.}
+\caption{Primary family: Action-AT minus FS-AT at matched budgets (percentage points, 10 seeds, threshold at 1\% FPR on benign test flows). Holm $p$: two-sided, adjusted over the 12 tests. Lower bound: one-sided Bonferroni-adjusted bound used for non-inferiority (margin $-1$). Family-wise verdict: dominance needs Holm $p<.05$ on one axis and a lower bound above $-1$ on the other.}
 \label{tab:familywise}
 \centering
 \small
 \input{generated/table_familywise.tex}
 \end{table*}
 
-\textbf{Against constrained FS-AT.} This is the comparison the proposal left open. Per comparison, Action-AT dominates at all three budgets with all features and at the small and medium budgets without TTL. Without TTL at the large budget the result is inconclusive (\cref{tab:decisions}). The effects are small: clean TPR differs by +0.5 to +1.1 points. Robust TPR differs by +1.4 (small budget) to +0.0 (large) with all features, and by +2.7 to $-0.1$ without TTL. The pre-registered rule is applied per comparison. If we also control the error rate across the 12 primary tests (\cref{tab:familywise}), dominance remains in three cells: the small budget in both feature sets (robust TPR, Holm $p=\FHolmSR$ and $\NHolmSR$) and the medium budget with all features (clean TPR, $p=\FHolmMC$). Two cells are non-inferior on both axes without a significant improvement: the large budget with all features and the medium budget without TTL. The large budget without TTL stays inconclusive. There, Action-AT is more robust in 8 of 10 seeds but 5.9 points less robust in one, which widens the interval.
+\textbf{Against limited-edit training (FS-AT).} This is the comparison the proposal left open. Per comparison, Action-AT dominates at all three budgets with all features and at the small and medium budgets without TTL. Without TTL at the large budget the result is inconclusive (\cref{tab:decisions}). The effects are small: clean TPR differs by +0.5 to +1.1 points. Robust TPR differs by +1.4 (small budget) to +0.0 (large) with all features, and by +2.7 to $-0.1$ without TTL. The pre-registered rule is applied per comparison. If we also control the error rate across the 12 primary tests (\cref{tab:familywise}), dominance remains in three cells: the small budget in both feature sets (robust TPR, Holm $p=\FHolmSR$ and $\NHolmSR$) and the medium budget with all features (clean TPR, $p=\FHolmMC$). Two cells are non-inferior on both axes without a significant improvement: the large budget with all features and the medium budget without TTL. The large budget without TTL stays inconclusive. There, Action-AT is more robust in 8 of 10 seeds but 5.9 points less robust in one, which widens the interval.
 
 \subsection{Do the conclusions survive other evaluation choices? (F4)}
 \label{sec:res-protocol}
@@ -172,7 +172,7 @@ Across the 24 matched comparisons of Action-AT with constrained FS-AT, PGD-AT ($
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{generated/operating_points.pdf}
-\caption{Robust TPR at the large budget across operating points (threshold set on benign test flows for each FPR; mean over 10 seeds). The pre-registered operating point is 1\% FPR (dotted line). With all features, PGD-AT at $\epsilon_S$ is the strongest detector below 1\% FPR; Action-AT and constrained FS-AT are the strongest from 1\% to 5\%.}
+\caption{Robust TPR at the large budget across operating points (threshold set on benign test flows for each FPR; mean over 10 seeds). The pre-registered operating point is 1\% FPR (dotted line). With all features, PGD-AT at $\epsilon_S$ is the strongest detector below 1\% FPR; Action-AT and FS-AT are the strongest from 1\% to 5\%.}
 \label{fig:op}
 \end{figure*}
 
@@ -180,13 +180,13 @@ Across the 24 matched comparisons of Action-AT with constrained FS-AT, PGD-AT ($
 
 \textbf{Held-out threshold.} Setting $\tau$ on one half of the benign test flows and measuring FPR on the other half gives the same picture as the primary threshold. Action-AT dominates in \DomDep{} of \TotDep{} matched comparisons, and no baseline dominates it.
 
-\textbf{Validation threshold.} Thresholds set on the validation split reach \ValFprMin--\ValFprMax\% FPR on test traffic, not 1\%. The training and test files therefore differ in their benign score distribution, and no model keeps its intended FPR. Under this protocol Action-AT and constrained FS-AT are \emph{equivalent} at all three budgets with all features (e.g.\ large budget: clean \FValVsFsconLC, robust \FValVsFsconLR). Without TTL, Action-AT dominates at all three budgets, on robust TPR by up to 4 points.
+\textbf{Validation threshold.} Thresholds set on the validation split reach \ValFprMin--\ValFprMax\% FPR on test traffic, not 1\%. The training and test files therefore differ in their benign score distribution, and no model keeps its intended FPR. Under this protocol Action-AT and FS-AT are \emph{equivalent} at all three budgets with all features (e.g.\ large budget: clean \FValVsFsconLC, robust \FValVsFsconLR). Without TTL, Action-AT dominates at all three budgets, on robust TPR by up to 4 points.
 
-\textbf{Novel flows (review comment 6).} On the \FNovelAtt{} attack flows absent from training, robust TPR at the large budget is lower for every MLP, by 0.6 to 2.2 points with all features and 1.5 to 4.0 points without TTL. Action-AT at the large budget goes from \FactLL\% to \FactLLNov\% and constrained FS-AT from \FfsconLL\% to \FfsconLLNov\% (\cref{tab:main,tab:main-nottl}). Against the clean MLP and the two PGD-AT variants most matched decisions stand. One becomes a trade-off: with all features at the small budget, PGD-AT at $\epsilon_S/4$ has 0.5 points more clean TPR and Action-AT 0.6 points more robust TPR. The advantage over constrained FS-AT does not survive. With all features the two are equivalent at every budget (large: clean \FNovVsFsconLC, robust \FNovVsFsconLR), so the small clean-TPR edge comes from the overlapping records. Without TTL, Action-AT still dominates at the small and medium budgets on novel flows. The large budget remains inconclusive.
+\textbf{Novel flows (review comment 6).} On the \FNovelAtt{} attack flows absent from training, robust TPR at the large budget is lower for every MLP, by 0.6 to 2.2 points with all features and 1.5 to 4.0 points without TTL. Action-AT at the large budget goes from \FactLL\% to \FactLLNov\% and FS-AT from \FfsconLL\% to \FfsconLLNov\% (\cref{tab:main,tab:main-nottl}). Against the neural network (MLP) and the two PGD-AT variants most matched decisions stand. One becomes a trade-off: with all features at the small budget, PGD-AT at $\epsilon_S/4$ has 0.5 points more clean TPR and Action-AT 0.6 points more robust TPR. The advantage over FS-AT does not survive. With all features the two are equivalent at every budget (large: clean \FNovVsFsconLC, robust \FNovVsFsconLR), so the small clean-TPR edge comes from the overlapping records. Without TTL, Action-AT still dominates at the small and medium budgets on novel flows. The large budget remains inconclusive.
 
-\textbf{Operating point.} \Cref{fig:op} plots robust TPR against FPR. From 1\% to 5\% FPR, Action-AT and constrained FS-AT have the highest robust TPR and track each other closely. At 5\% FPR with all features, constrained FS-AT is slightly more robust at the medium and large budgets (large: \FHiVsFsconLR), and the rule declares it dominant there. Below 1\% FPR the order changes with all features. At 0.1\% FPR, PGD-AT trained at the small radius reaches \FpgdSRocLo\% robust TPR at the large budget, against \FactLRocLo\% for Action-AT and \FfsconLRocLo\% for constrained FS-AT. At that operating point baselines dominate Action-AT in \WinsLo{} of \TotLo{} matched comparisons. Without TTL, every detector in \cref{fig:op} stays below 53\% at 0.1\% FPR. The pre-registered claim is about 1\% FPR, and it does not carry over to a much stricter operating point.
+\textbf{Operating point.} \Cref{fig:op} plots robust TPR against FPR. From 1\% to 5\% FPR, Action-AT and FS-AT have the highest robust TPR and track each other closely. At 5\% FPR with all features, FS-AT is slightly more robust at the medium and large budgets (large: \FHiVsFsconLR), and the rule declares it dominant there. Below 1\% FPR the order changes with all features. At 0.1\% FPR, PGD-AT trained at the small radius reaches \FpgdSRocLo\% robust TPR at the large budget, against \FactLRocLo\% for Action-AT and \FfsconLRocLo\% for FS-AT. At that operating point baselines dominate Action-AT in \WinsLo{} of \TotLo{} matched comparisons. Without TTL, every detector in \cref{fig:op} stays below 53\% at 0.1\% FPR. The pre-registered claim is about 1\% FPR, and it does not carry over to a much stricter operating point.
 
-\textbf{Margin.} Of the 24 matched comparisons at 1\% FPR, Action-AT dominates in \DeltaHalfDom{} at $\delta=0.5$, \DeltaOneDom{} at $\delta=1$ and \DeltaTwoDom{} at $\delta=2$. At $\delta=2$ the remaining comparison is an equivalence; all other non-dominance verdicts are inconclusive. Most fail because an interval, usually for clean TPR, reaches below $-\delta$. Action-AT against constrained FS-AT without TTL at the large budget also fails because neither axis improves significantly. No margin turns a verdict in favour of a baseline (\cref{tab:decisions}).
+\textbf{Margin.} Of the 24 matched comparisons at 1\% FPR, Action-AT dominates in \DeltaHalfDom{} at $\delta=0.5$, \DeltaOneDom{} at $\delta=1$ and \DeltaTwoDom{} at $\delta=2$. At $\delta=2$ the remaining comparison is an equivalence; all other non-dominance verdicts are inconclusive. Most fail because an interval, usually for clean TPR, reaches below $-\delta$. Action-AT against FS-AT without TTL at the large budget also fails because neither axis improves significantly. No margin turns a verdict in favour of a baseline (\cref{tab:decisions}).
 
 \subsection{Is the attack strong enough? (F5)}
 \label{sec:res-strength}
@@ -213,7 +213,7 @@ Action-AT is trained against the same kind of attack used to evaluate it, so it 
 \label{fig:budget}
 \end{figure*}
 
-\Cref{fig:budget} extends the attack beyond the training budget. At twice the large budget (4\,s, 512\,B, 64 packets), Action-AT keeps \FactLBcTwo\% robust TPR with all features and constrained FS-AT \FfsconLBcTwo\%; without TTL they keep \NactLBcTwo\% and \NfsconLBcTwo\%. The clean MLP falls to \FcleanBcTwo\% (\NcleanBcTwo\% without TTL) and PGD-AT at $\epsilon_L$ to \FpgdLBcTwo\% (\NpgdLBcTwo\%). With all features both strong defences lose less than one point between the training budget and twice it. Without TTL, Action-AT loses 1.2 points over that range against 0.4 for constrained FS-AT, and its spread across seeds grows (standard deviation 4.2 points at twice the budget, against 0.8). Both defences hold up beyond the budget they were trained on, but without TTL constrained FS-AT does so more consistently.
+\Cref{fig:budget} extends the attack beyond the training budget. At twice the large budget (4\,s, 512\,B, 64 packets), Action-AT keeps \FactLBcTwo\% robust TPR with all features and FS-AT \FfsconLBcTwo\%; without TTL they keep \NactLBcTwo\% and \NfsconLBcTwo\%. The neural network (MLP) falls to \FcleanBcTwo\% (\NcleanBcTwo\% without TTL) and PGD-AT at $\epsilon_L$ to \FpgdLBcTwo\% (\NpgdLBcTwo\%). With all features both strong defences lose less than one point between the training budget and twice it. Without TTL, Action-AT loses 1.2 points over that range against 0.4 for FS-AT, and its spread across seeds grows (standard deviation 4.2 points at twice the budget, against 0.8). Both defences hold up beyond the budget they were trained on, but without TTL FS-AT does so more consistently.
 
 \subsection{Ablations (F6)}
 \label{sec:res-ablation}
@@ -229,7 +229,7 @@ Action-AT is trained against the same kind of attack used to evaluate it, so it 
 
 \Cref{tab:ablation} varies what Action-AT trains on. Training with any single action leaves the model open to the others. At the large budget, robust TPR falls from \AblFullL\% to \AblTL\% (delay only), \AblBL\% (padding only) and \AblKL\% (packets only). Pairs recover part of the gap: delay plus packets reaches \AblTKL\%. Replacing only half of the malicious flows costs \(\approx\)1 point of robust TPR and gains no clean TPR. With all features, the training budget matters less than the action set. Trained at the small budget, Action-AT keeps \FactSL\% at the large budget, against \FactLL\% when trained there (\cref{tab:main}). Without TTL the gap is wider (\NactSL\% vs.\ \NactLL\%).
 
-\textbf{Per attack category} (\cref{tab:categories}). Detection of \emph{Generic}, \emph{Exploits} and \emph{DoS} flows barely changes under attack for either hardened model. The differences between Action-AT and constrained FS-AT come from \emph{Reconnaissance} (attacked TPR 48\% vs.\ 45\%) and \emph{Shellcode} (36\% vs.\ 33\%); these also have the largest clean-TPR differences. \emph{Fuzzers} are detected in only 25--28\% of cases by every MLP even without attack.
+\textbf{Per attack category} (\cref{tab:categories}). Detection of \emph{Generic}, \emph{Exploits} and \emph{DoS} flows barely changes under attack for either hardened model. The differences between Action-AT and FS-AT come from \emph{Reconnaissance} (attacked TPR 48\% vs.\ 45\%) and \emph{Shellcode} (36\% vs.\ 33\%); these also have the largest clean-TPR differences. \emph{Fuzzers} are detected in only 25--28\% of cases by every MLP even without attack.
 
 \section{Follow-Up: Simpler Baselines and Attackers Beyond the Model}
 \label{sec:followup}
@@ -255,14 +255,14 @@ Feature removal (8 features) & 82.1\,$\pm$\,0.4 & 82.1\,$\pm$\,0.4 & $+1.3$ [$+0
 Feature removal (strict) & 76.3\,$\pm$\,0.9 & 76.3\,$\pm$\,0.9 & $+7.1$ [$+6.4$, $+7.8$] & $+5.3$ [$+4.6$, $+5.9$] & 71.7\,$\pm$\,1.7 & 71.7\,$\pm$\,1.7 \\
 Random actions, uniform & 82.6\,$\pm$\,1.5 & 79.2\,$\pm$\,0.7 & $+0.7$ [$-0.6$, $+2.1$] & $+2.3$ [$+1.8$, $+2.8$] & 78.9\,$\pm$\,2.4 & 63.3\,$\pm$\,8.4 \\
 Random actions, corners & 82.6\,$\pm$\,1.4 & 80.2\,$\pm$\,0.7 & $+0.8$ [$-0.5$, $+2.1$] & $+1.3$ [$+0.8$, $+1.9$] & 78.3\,$\pm$\,3.7 & 72.5\,$\pm$\,7.1 \\
-Random forest, augmented & 81.2\,$\pm$\,0.7 & 54.7\,$\pm$\,4.1 & -- & -- & 79.7\,$\pm$\,0.4 & 43.8\,$\pm$\,4.6 \\
+Random Forest, augmented & 81.2\,$\pm$\,0.7 & 54.7\,$\pm$\,4.1 & -- & -- & 79.7\,$\pm$\,0.4 & 43.8\,$\pm$\,4.6 \\
 \midrule
 \textbf{Action-AT, large} & 83.4\,$\pm$\,0.9 & 81.5\,$\pm$\,0.4 & -- & -- & 80.8\,$\pm$\,0.9 & 78.4\,$\pm$\,1.9 \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-\cref{tab:simple} tests two cheaper ideas. \emph{Random actions} give a model that is 1.3 to 2.3 points less robust than Action-AT with all features. Without TTL the gap grows to 15 points for uniform sampling and the spread across seeds is four times larger, so the worst-case search does real work when the detector cannot fall back on TTL. \emph{Feature removal} is harder to beat. A clean MLP that never sees the eight action-affected features detects 82.1\% of attacks whatever the attacker does within our threat model. Action-AT has 1.3 points more clean TPR and 0.6 points less robust TPR at the large budget; at the small budget it leads on both (clean $+1.3$, robust $+1.0$). By our rule Action-AT still dominates with all features, because the robust deficit is within the margin, and the TTL-free comparison at the large budget is inconclusive. Most of Action-AT's value over feature removal is about one point of clean detection. Removing every sender-influenced feature costs 7 points and is not competitive.
+\cref{tab:simple} tests two cheaper ideas. \emph{Random actions} give a model that is 1.3 to 2.3 points less robust than Action-AT with all features. Without TTL the gap grows to 15 points for uniform sampling and the spread across seeds is four times larger, so the worst-case search does real work when the detector cannot fall back on TTL. \emph{Feature removal} is harder to beat. A neural network (MLP) that never sees the eight action-affected features detects 82.1\% of attacks whatever the attacker does within our threat model. Action-AT has 1.3 points more clean TPR and 0.6 points less robust TPR at the large budget; at the small budget it leads on both (clean $+1.3$, robust $+1.0$). By our rule Action-AT still dominates with all features, because the robust deficit is within the margin, and the TTL-free comparison at the large budget is inconclusive. Most of Action-AT's value over feature removal is about one point of clean detection. Removing every sender-influenced feature costs 7 points and is not competitive.
 
 \subsection{Checking the action model beyond the dataset (F8)}
 \label{sec:res-validation}
@@ -319,10 +319,10 @@ Held fixed by $g$ & Ratio, large \\
 \toprule
 Detector & Clean & Modelled & V1 & V2 & V3 & V4 & TTL only \\
 \midrule
-MLP, clean & 83.2 & 67.1 & 67.3 & 67.2 & 59.4 & 5.0 & 25.7 \\
-PGD-AT, $\epsilon_S$ & 82.4 & 80.3 & 80.3 & 80.3 & 67.4 & 13.5 & 32.7 \\
-PGD-AT, $\epsilon_L$ & 82.7 & 75.0 & 75.0 & 74.5 & 68.7 & 41.8 & 65.3 \\
-Constrained FS-AT, $\epsilon_L$ & 82.5 & 81.5 & 80.5 & 80.4 & 70.1 & 18.6 & 29.1 \\
+Neural Network (MLP) & 83.2 & 67.1 & 67.3 & 67.2 & 59.4 & 5.0 & 25.7 \\
+Free-edit (PGD-AT), $\epsilon_S$ & 82.4 & 80.3 & 80.3 & 80.3 & 67.4 & 13.5 & 32.7 \\
+Free-edit (PGD-AT), $\epsilon_L$ & 82.7 & 75.0 & 75.0 & 74.5 & 68.7 & 41.8 & 65.3 \\
+Limited-edit (FS-AT), $\epsilon_L$ & 82.5 & 81.5 & 80.5 & 80.4 & 70.1 & 18.6 & 29.1 \\
 Feature removal (8 features) & 82.1 & 82.1 & 80.6 & 80.5 & 67.8 & 18.2 & 30.3 \\
 Random actions, uniform & 82.6 & 79.2 & 78.2 & 78.0 & 65.1 & 8.1 & 21.1 \\
 \textbf{Action-AT, large} & 83.4 & 81.5 & 81.6 & 81.4 & 69.8 & 15.1 & 26.3 \\
@@ -330,14 +330,14 @@ Random actions, uniform & 82.6 & 79.2 & 78.2 & 78.0 & 65.1 & 8.1 & 21.1 \\
 \end{tabular}
 \end{table*}
 
-\textbf{What if the attacker uses those features?} \cref{tab:extended} gives the attacker the side effects found above as extra knobs. Stretching the server's gaps and adding jitter (V1, V2) change little: no detector loses more than 1.6 points and Action-AT loses 0.1. Putting part of the delay on the handshake (V3) costs every detector a further 6 to 13 points; Action-AT falls to 69.8\%, level with FS-AT (70.1\%). Letting the sender set its TTL (V4) defeats all of them: Action-AT keeps 15.1\%, and a TTL change alone, with no timing or size change, leaves it at 26.3\%. The most robust model here is unconstrained PGD-AT at $\epsilon_L$ (41.8\%), the weakest hardened model under the modelled attack, because it is the only one trained with perturbations to features outside the action set. Without TTL features, V3 leaves Action-AT at 64.9\% and FS-AT at 69.2\%.
+\textbf{What if the attacker uses those features?} \cref{tab:extended} gives the attacker the side effects found above as extra knobs. Stretching the server's gaps and adding jitter (V1, V2) change little: no detector loses more than 1.6 points and Action-AT loses 0.1. Putting part of the delay on the handshake (V3) costs every detector a further 6 to 13 points; Action-AT falls to 69.8\%, level with FS-AT (70.1\%). Letting the sender set its TTL (V4) defeats all of them: Action-AT keeps 15.1\%, and a TTL change alone, with no timing or size change, leaves it at 26.3\%. The most robust model here is free-edit training (PGD-AT) at $\epsilon_L$ (41.8\%), the weakest hardened model under the modelled attack, because it is the only one trained with perturbations to features outside the action set. Without TTL features, V3 leaves Action-AT at 64.9\% and FS-AT at 69.2\%.
 
 \section{Discussion}
 \label{sec:discussion}
 
-\textbf{What the study supports.} At the pre-registered operating point, adversarial training against modelled host actions is never dominated by any of the feature-space alternatives we tried, including baselines whose radius was tuned on the test results. It is clearly better than unconstrained PGD-AT at the matched radius, by up to \(\approx\)19 points of robust TPR without TTL. It also avoids the radius-tuning problem. The budget is given in seconds, bytes and packets, which an operator can relate to their traffic. For PGD-AT at $\epsilon_B$, by contrast, the best of our three radii was always the smallest, not the one matched to the budget.
+\textbf{What the study supports.} At the pre-registered operating point, adversarial training against modelled host actions is never dominated by any of the feature-space alternatives we tried, including baselines whose radius was tuned on the test results. It is clearly better than free-edit training (PGD-AT) at the matched radius, by up to \(\approx\)19 points of robust TPR without TTL. It also avoids the radius-tuning problem. The budget is given in seconds, bytes and packets, which an operator can relate to their traffic. For PGD-AT at $\epsilon_B$, by contrast, the best of our three radii was always the smallest, not the one matched to the budget.
 
-\textbf{What it does not support.} The proposal's open question was whether modelling feature dependencies adds hardening value over a constrained feature-space defence. The answer here is \emph{little}. At the large budget their robust TPR differs by less than one point, in either direction, under every protocol we ran. At the small and medium budgets Action-AT is ahead by up to 4 points without TTL. With all features its advantage is at most 1.4 points, and it disappears on novel flows, under validation thresholds and at other operating points. Removing the eight action-affected features does about as well again (\cref{tab:simple}): once a detector is hardened, those features are worth roughly one point of clean TPR on this dataset. The dependency model matters more for \emph{evaluation} than for training: it is what makes the attack's records consistent, and it changes how the defences rank (F2). This extends \citet{dyrmishi2023empirical}, who found that unconstrained PGD-AT matched constrained training on CTU-13, to a constrained baseline and a realizability-oriented attack.
+\textbf{What it does not support.} The proposal's open question was whether modelling feature dependencies adds hardening value over a constrained feature-space defence. The answer here is \emph{little}. At the large budget their robust TPR differs by less than one point, in either direction, under every protocol we ran. At the small and medium budgets Action-AT is ahead by up to 4 points without TTL. With all features its advantage is at most 1.4 points, and it disappears on novel flows, under validation thresholds and at other operating points. Removing the eight action-affected features does about as well again (\cref{tab:simple}): once a detector is hardened, those features are worth roughly one point of clean TPR on this dataset. The dependency model matters more for \emph{evaluation} than for training: it is what makes the attack's records consistent, and it changes how the defences rank (F2). This extends \citet{dyrmishi2023empirical}, who found that free-edit training (PGD-AT) matched constrained training on CTU-13, to a constrained baseline and a realizability-oriented attack.
 
 \textbf{Low false-positive rates.} At 0.1\% FPR, small-radius PGD-AT beats every other detector with all features (\cref{fig:op}). The attack has little to do with this: its clean TPR at that threshold is also 6--7 points higher. Our results are therefore not a recommendation to use Action-AT at very strict operating points. A practitioner who needs 0.1\% FPR should evaluate at that point; the action-space attack makes that evaluation possible.
 
@@ -420,7 +420,7 @@ A run takes one to two minutes on three CPU threads. Action-AT trains in \TimeAc
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\input{generated/table_decisions.tex}
+\resizebox{\linewidth}{!}{\input{generated/table_decisions.tex}}
 \end{table}
 
 \begin{table}[H]
@@ -428,11 +428,11 @@ A run takes one to two minutes on three CPU threads. Action-AT trains in \TimeAc
 \label{tab:grid}
 \centering
 \small
-\input{generated/table_verdict_grid.tex}
+\resizebox{\linewidth}{!}{\input{generated/table_verdict_grid.tex}}
 \end{table}
 
 \begin{table}[H]
-\caption{Action-AT trained at each budget against every trained baseline (all three training budgets of each feature-space method, the clean MLP and the random forest), evaluated at that budget. Inconclusive comparisons are listed with their clean-TPR difference; in each, Action-AT's robust TPR is higher or the interval includes zero.}
+\caption{Action-AT trained at each budget against every trained baseline (all three training budgets of each feature-space method, the neural network (MLP) and the Random Forest), evaluated at that budget. Inconclusive comparisons are listed with their clean-TPR difference; in each, Action-AT's robust TPR is higher or the interval includes zero.}
 \label{tab:allbase}
 \centering
 \scriptsize
@@ -466,7 +466,7 @@ A run takes one to two minutes on three CPU threads. Action-AT trains in \TimeAc
 \label{tab:categories}
 \centering
 \small
-\input{generated/table_categories.tex}
+\resizebox{\linewidth}{!}{\input{generated/table_categories.tex}}
 \end{table}
 
 \section{Feature Audit}
