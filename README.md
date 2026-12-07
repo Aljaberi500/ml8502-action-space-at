@@ -26,7 +26,8 @@ rule (improvement on one axis, non-inferiority within 1 point on the other).
 | `results/` | Pilot outputs (JSON) |
 | `results/study/` | Full study: per-run metadata, per-seed metrics for every threshold protocol (`metrics.json`), transfer, strength, budget-sweep and operating-point results |
 | `proposal/` | Proposal LaTeX source (ICML 2026 template), generated tables and figures |
-| `report/` | Full-study report LaTeX source; `report/generated/` holds its tables, figures and numbers, all produced by `code/report_study.py` |
+| `results/review/` | Follow-ups: per-run JSON for the extra baselines and extended attackers, and the summaries behind the follow-up tables (`summary.json`, `extended_summary.json`, `map_validation.json`, `bootstrap.json`, `unattackable.json`) |
+| `report/` | ML8502 report LaTeX source; `report/generated/` holds its tables, figures and numbers, all produced by `code/report_study.py`. `ML8502_Full_Study_Report_Ali_Aljaberi.pdf` is the 21 Oct version, `..._rev_Dec07.pdf` adds the follow-ups |
 
 ## Reproduce
 
@@ -37,18 +38,25 @@ code/reproduce.sh        # pilot and proposal, about an hour on a laptop CPU
 code/run_study.sh        # full study, 350 models, about 2 h on 18 CPU cores
 code/run_followups.sh    # transfer, strength and budget-sweep analyses
 .venv/bin/python code/report_study.py
-cd report && latexmk -pdf report.tex
+code/review_run.sh       # follow-ups: extra baselines, then attackers beyond the model
+.venv/bin/python code/review_summary.py && .venv/bin/python code/review_stats.py
+.venv/bin/python code/review_map_validation.py   # needs scapy and Argus, see code/README.md
+cd report && latexmk -pdf report.tex             # or: tectonic report.tex
 ```
 
 The per-flow attack results and model checkpoints of the full study (about 600 MB) are
 not in the repository; `code/run_study.sh` regenerates them. The committed
 `results/study/*/metrics.json` files contain every per-seed number behind the report's
-main, decision and threshold tables.
+main, decision and threshold tables. The follow-up tables (simple baselines, map check,
+extended attackers) are typed into the report from the summaries in `results/review/`;
+their per-flow arrays and checkpoints (about 265 MB) are likewise not in the repository.
 
 ## Status
 
 Done: feature audit, action map with unit tests, attacks, pilot, full budget-matched study
 (10 seeds, both feature sets), decision tests with equivalence and Holm correction,
 threshold protocols, novel-flow analysis, operating-point sensitivity, attack-strength
-checks (stronger attack, transfer, budget sweep), ablations.
-Not done: the testbed check of the action model against real traffic (R1 in the proposal).
+checks (stronger attack, transfer, budget sweep), ablations, simple baselines, offline
+check of the action map against Argus, attackers beyond the modelled actions.
+Not done: the live testbed check of the action model (R1 in the proposal), and a second
+dataset (CIC-IDS2018 or CTU-13). Both are listed as future work in the reports.

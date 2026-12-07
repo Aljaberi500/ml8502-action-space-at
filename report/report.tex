@@ -17,7 +17,7 @@
 \input{../proposal/figures/numbers_extra.tex}
 \newcommand{\ft}[1]{\texttt{#1}}
 
-\icmltitlerunning{Action-Space Adversarial Training for NIDS: Full-Study Results}
+\icmltitlerunning{\smash{Action-Space Adversarial Training for NIDS: Full-Study Results}}
 
 \begin{document}
 
@@ -34,7 +34,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-This report completes the study set out in our project proposal. We ask whether adversarial training against modelled host actions improves the trade-off between clean and robust detection for flow-based intrusion detectors, compared with feature-space adversarial training. The actions are continuous delays and integer-valued padding and packet counts, mapped to flow features by an audited action-to-feature model. We trained and attacked \NumModels{} detectors on UNSW-NB15. The design uses ten seeds, two feature sets (all features, and a set without TTL features) and three attacker budgets, with every baseline retrained at each budget and its feature-space radius re-matched. At 1\% false-positive rate (FPR), modelled actions cut a random forest's detection rate from \FrfTpr\% to \FrfL\% and a clean MLP's from \FcleanTpr\% to \FcleanL\% (\NcleanL\% without TTL features). Unconstrained feature-space evaluation ranks the hardened models in the opposite order to the action-space attack. Under the pre-registered rule (a significant improvement on one axis and non-inferiority within one point on the other), no baseline dominates Action-AT in any of \TotAll{} comparisons, and Action-AT dominates in \DomAll. Against constrained feature-space adversarial training the gains are at most a few points. After Holm correction, they hold at the small budget in both feature sets and at the medium budget with all features. They shrink or vanish on test flows absent from training and under validation-set thresholds. At 0.1\% FPR, PGD-AT with a small radius beats Action-AT on both axes. A much stronger attack lowers any model's robust detection rate by at most \StrongDropMax{} points, and transfer attacks by at most \UnionGapMax{} points. We have not validated the action model against real traffic.
+This report completes the study set out in our project proposal. We ask whether adversarial training against modelled host actions improves the trade-off between clean and robust detection for flow-based intrusion detectors, compared with feature-space adversarial training. The actions are continuous delays and integer-valued padding and packet counts, mapped to flow features by an audited action-to-feature model. We trained and attacked \NumModels{} detectors on UNSW-NB15. The design uses ten seeds, two feature sets (all features, and a set without TTL features) and three attacker budgets, with every baseline retrained at each budget and its feature-space radius re-matched. At 1\% false-positive rate (FPR), modelled actions cut a random forest's detection rate from \FrfTpr\% to \FrfL\% and a clean MLP's from \FcleanTpr\% to \FcleanL\% (\NcleanL\% without TTL features). Unconstrained feature-space evaluation ranks the hardened models in the opposite order to the action-space attack. Under the pre-registered rule (a significant improvement on one axis and non-inferiority within one point on the other), no baseline dominates Action-AT in any of \TotAll{} comparisons, and Action-AT dominates in \DomAll. Against constrained feature-space adversarial training the gains are at most a few points. After Holm correction, they hold at the small budget in both feature sets and at the medium budget with all features. They shrink or vanish on test flows absent from training and under validation-set thresholds. At 0.1\% FPR, PGD-AT with a small radius beats Action-AT on both axes. A much stronger attack lowers any model's robust detection rate by at most \StrongDropMax{} points, and transfer attacks by at most \UnionGapMax{} points. A detector that never sees the eight action-affected features comes within about one point of Action-AT. An offline comparison with the Argus flow extractor shows that the action model mispredicts byte counts by 6--14\% and holds fixed several features that the actions move; an attacker who also uses handshake timing and the TTL defeats every detector we trained. We have not validated the action model on a live network.
 \end{abstract}
 
 \section{Introduction}
@@ -49,6 +49,7 @@ Flow-based intrusion detectors classify one summary record per connection. An at
 (iv) Three threshold protocols, including a held-out calibration sample with achieved FPR reported, plus results on test flows absent from training and at 0.1\% and 5\% FPR.
 (v) Checks of attack strength: an attack with 27 times as many gradient steps, transfer attacks and a sweep over larger budgets.
 (vi) Ablations over action subsets, training budget and the clean/adversarial mix.
+(vii) Added after the full study (\cref{sec:followup}): baselines that use no gradient attack (feature removal, random actions), an offline check of the action map against the Argus flow extractor, and attackers that go beyond the three modelled actions.
 \Cref{sec:review} maps each review comment on the proposal to the change that answers it.
 
 \textbf{Findings.}
@@ -58,6 +59,8 @@ Flow-based intrusion detectors classify one summary record per connection. An at
 \textbf{F4.} Its advantage over constrained feature-space training is small and depends on the evaluation protocol (\cref{sec:res-protocol}).
 \textbf{F5.} The evaluation attack is close to the strongest we could find (\cref{sec:res-strength}).
 \textbf{F6.} All three actions are needed in training (\cref{sec:res-ablation}).
+\textbf{F7.} Removing the eight action-affected features gives nearly the same robustness for about one point of clean TPR; random actions are 1.3 to 2.3 points less robust with all features (\cref{sec:res-simple}).
+\textbf{F8.} The action model is exact for timing and packet counts but not for byte counts, and attackers outside it defeat every detector (\cref{sec:res-validation}).
 
 \section{Setup}
 \label{sec:setup}
@@ -228,12 +231,113 @@ Action-AT is trained against the same kind of attack used to evaluate it, so it 
 
 \textbf{Per attack category} (\cref{tab:categories}). Detection of \emph{Generic}, \emph{Exploits} and \emph{DoS} flows barely changes under attack for either hardened model. The differences between Action-AT and constrained FS-AT come from \emph{Reconnaissance} (attacked TPR 48\% vs.\ 45\%) and \emph{Shellcode} (36\% vs.\ 33\%); these also have the largest clean-TPR differences. \emph{Fuzzers} are detected in only 25--28\% of cases by every MLP even without attack.
 
+\section{Follow-Up: Simpler Baselines and Attackers Beyond the Model}
+\label{sec:followup}
+
+This section was added after the full study. It asks two questions the study left open: whether a cheaper defence does as well as Action-AT, and what happens outside the modelled action set.
+
+\subsection{Simpler alternatives (F7)}
+\label{sec:res-simple}
+
+\begin{table*}[t]
+\caption{Baselines that use no gradient attack, at the large budget (TPR \% at 1\% FPR, mean\,$\pm$\,std over 10 seeds). $\Delta$: Action-AT minus the baseline, paired over seeds, with 95\% intervals.}
+\label{tab:simple}
+\centering
+\small\setlength{\tabcolsep}{4pt}
+{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{All features} & \multicolumn{2}{c}{TTL-free} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+Detector & Clean & Robust & $\Delta$ clean & $\Delta$ robust & Clean & Robust \\
+\midrule
+Feature removal (8 features) & 82.1\,$\pm$\,0.4 & 82.1\,$\pm$\,0.4 & $+1.3$ [$+0.7$, $+1.9$] & $-0.6$ [$-1.0$, $-0.2$] & 79.1\,$\pm$\,0.9 & 79.1\,$\pm$\,0.9 \\
+Feature removal (strict) & 76.3\,$\pm$\,0.9 & 76.3\,$\pm$\,0.9 & $+7.1$ [$+6.4$, $+7.8$] & $+5.3$ [$+4.6$, $+5.9$] & 71.7\,$\pm$\,1.7 & 71.7\,$\pm$\,1.7 \\
+Random actions, uniform & 82.6\,$\pm$\,1.5 & 79.2\,$\pm$\,0.7 & $+0.7$ [$-0.6$, $+2.1$] & $+2.3$ [$+1.8$, $+2.8$] & 78.9\,$\pm$\,2.4 & 63.3\,$\pm$\,8.4 \\
+Random actions, corners & 82.6\,$\pm$\,1.4 & 80.2\,$\pm$\,0.7 & $+0.8$ [$-0.5$, $+2.1$] & $+1.3$ [$+0.8$, $+1.9$] & 78.3\,$\pm$\,3.7 & 72.5\,$\pm$\,7.1 \\
+Random forest, augmented & 81.2\,$\pm$\,0.7 & 54.7\,$\pm$\,4.1 & -- & -- & 79.7\,$\pm$\,0.4 & 43.8\,$\pm$\,4.6 \\
+\midrule
+\textbf{Action-AT, large} & 83.4\,$\pm$\,0.9 & 81.5\,$\pm$\,0.4 & -- & -- & 80.8\,$\pm$\,0.9 & 78.4\,$\pm$\,1.9 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\cref{tab:simple} tests two cheaper ideas. \emph{Random actions} give a model that is 1.3 to 2.3 points less robust than Action-AT with all features. Without TTL the gap grows to 15 points for uniform sampling and the spread across seeds is four times larger, so the worst-case search does real work when the detector cannot fall back on TTL. \emph{Feature removal} is harder to beat. A clean MLP that never sees the eight action-affected features detects 82.1\% of attacks whatever the attacker does within our threat model. Action-AT has 1.3 points more clean TPR and 0.6 points less robust TPR at the large budget; at the small budget it leads on both (clean $+1.3$, robust $+1.0$). By our rule Action-AT still dominates with all features, because the robust deficit is within the margin, and the TTL-free comparison at the large budget is inconclusive. Most of Action-AT's value over feature removal is about one point of clean detection. Removing every sender-influenced feature costs 7 points and is not competitive.
+
+\subsection{Checking the action model beyond the dataset (F8)}
+\label{sec:res-validation}
+
+The proposal planned a testbed check of the action model (R1). We did not build the testbed; we ran the comparison offline, which tests the map but not a live network stack.
+
+\textbf{Does $g$ predict what a flow extractor outputs?} We wrote 400 synthetic TCP request/response flows to packet captures, applied each action to the packets (padding on data-carrying packets, a source delay that shifts every later packet including the server's replies, extra data packets with or without the server's delayed ACKs), and extracted flow features with Argus, one of the two tools used to build UNSW-NB15. We then applied $g$ to Argus's record of the unperturbed flow and compared. On unperturbed flows, Argus's \ft{rate}, \ft{sload} and \ft{sinpkt} satisfy the relations we audited on the dataset (median ratios 1.000).
+
+\begin{table*}[t]
+\caption{Left: median relative error (\%) of $g$'s prediction against Argus on 400 synthetic flows, per action and per budget. Right: features $g$ holds fixed that in fact move, as the median ratio of the value after the actions to the value before.}
+\label{tab:mapval}
+\centering
+\small
+{%
+\begin{tabular}[t]{@{}lcccccc@{}}
+\toprule
+Actions & \ft{dur}, \ft{spkts}, \ft{sinpkt} & \ft{sbytes} & \ft{smean} & \ft{sload} & \ft{rate} & \ft{dload} \\
+\midrule
+Delay 0.5\,s & 0.0 & 0.0 & 0.1 & 0.0 & 0.0 & 0.0 \\
+Padding 64\,B & 0.0 & 6.3 & 6.3 & 6.2 & 0.0 & 0.0 \\
+8 packets, no server ACKs & 0.0 & 13.6 & 13.5 & 13.6 & 0.0 & 0.0 \\
+8 packets, server ACKs & 0.0 & 13.6 & 13.5 & 13.6 & 12.1 & 6.0 \\
+\midrule
+Small budget & 0.0 & 3.6 & 3.6 & 3.6 & 4.2 & 1.7 \\
+Medium budget & 0.0 & 8.4 & 8.4 & 8.4 & 12.1 & 6.0 \\
+Large budget & 0.0 & 9.9 & 9.9 & 9.9 & 23.2 & 17.1 \\
+\bottomrule
+\end{tabular}
+\qquad
+\begin{tabular}[t]{@{}lc@{}}
+\toprule
+Held fixed by $g$ & Ratio, large \\
+\midrule
+\ft{dpkts} & 2.6 \\
+\ft{dbytes} & 1.1 \\
+\ft{dinpkt} & 3.4 \\
+\ft{djit} & 4.8 \\
+\ft{tcprtt} & 33 \\
+\ft{ackdat} & 88 \\
+\ft{sjit} & 169 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\cref{tab:mapval} shows three things. First, $g$ is exact for duration, packet count and mean inter-packet time, and for every feature under a pure delay. Second, it mispredicts byte counts by 6--14\%: $g$ pads every source packet and adds packets of the flow's mean size, whereas on the wire SYN and pure ACK packets carry no payload and added data packets are larger than the mean. This is a fixable error in $g$. Third, the assumption that the server ``replies as before'' fails. When the server acknowledges the extra packets, \ft{dpkts} grows by a factor of 2.6 at the large budget and \ft{rate} is off by 23\%. A delay spread over the source's gaps also lands on the handshake, so \ft{tcprtt} and \ft{ackdat} grow by one to two orders of magnitude, and unevenly placed packets raise source jitter by two orders. The attacker cannot avoid moving these features, and may be able to use them.
+
+\begin{table*}[t]
+\caption{Attackers beyond the three modelled actions, large budget, all features (robust TPR \% at 1\% FPR, mean over 10 seeds). V1: the delay also stretches the server's packet gaps. V2: V1 plus source jitter. V3: V2 plus delay on the handshake ACK. V4: V3 plus the sender's choice of IP TTL. Variants are cumulative. The last column changes the TTL only.}
+\label{tab:extended}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Detector & Clean & Modelled & V1 & V2 & V3 & V4 & TTL only \\
+\midrule
+MLP, clean & 83.2 & 67.1 & 67.3 & 67.2 & 59.4 & 5.0 & 25.7 \\
+PGD-AT, $\epsilon_S$ & 82.4 & 80.3 & 80.3 & 80.3 & 67.4 & 13.5 & 32.7 \\
+PGD-AT, $\epsilon_L$ & 82.7 & 75.0 & 75.0 & 74.5 & 68.7 & 41.8 & 65.3 \\
+Constrained FS-AT, $\epsilon_L$ & 82.5 & 81.5 & 80.5 & 80.4 & 70.1 & 18.6 & 29.1 \\
+Feature removal (8 features) & 82.1 & 82.1 & 80.6 & 80.5 & 67.8 & 18.2 & 30.3 \\
+Random actions, uniform & 82.6 & 79.2 & 78.2 & 78.0 & 65.1 & 8.1 & 21.1 \\
+\textbf{Action-AT, large} & 83.4 & 81.5 & 81.6 & 81.4 & 69.8 & 15.1 & 26.3 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{What if the attacker uses those features?} \cref{tab:extended} gives the attacker the side effects found above as extra knobs. Stretching the server's gaps and adding jitter (V1, V2) change little: no detector loses more than 1.6 points and Action-AT loses 0.1. Putting part of the delay on the handshake (V3) costs every detector a further 6 to 13 points; Action-AT falls to 69.8\%, level with FS-AT (70.1\%). Letting the sender set its TTL (V4) defeats all of them: Action-AT keeps 15.1\%, and a TTL change alone, with no timing or size change, leaves it at 26.3\%. The most robust model here is unconstrained PGD-AT at $\epsilon_L$ (41.8\%), the weakest hardened model under the modelled attack, because it is the only one trained with perturbations to features outside the action set. Without TTL features, V3 leaves Action-AT at 64.9\% and FS-AT at 69.2\%.
+
 \section{Discussion}
 \label{sec:discussion}
 
 \textbf{What the study supports.} At the pre-registered operating point, adversarial training against modelled host actions is never dominated by any of the feature-space alternatives we tried, including baselines whose radius was tuned on the test results. It is clearly better than unconstrained PGD-AT at the matched radius, by up to \(\approx\)19 points of robust TPR without TTL. It also avoids the radius-tuning problem. The budget is given in seconds, bytes and packets, which an operator can relate to their traffic. For PGD-AT at $\epsilon_B$, by contrast, the best of our three radii was always the smallest, not the one matched to the budget.
 
-\textbf{What it does not support.} The proposal's open question was whether modelling feature dependencies adds hardening value over a constrained feature-space defence. The answer here is \emph{little}. At the large budget their robust TPR differs by less than one point, in either direction, under every protocol we ran. At the small and medium budgets Action-AT is ahead by up to 4 points without TTL. With all features its advantage is at most 1.4 points, and it disappears on novel flows, under validation thresholds and at other operating points. The dependency model matters more for \emph{evaluation} than for training: it is what makes the attack's records consistent, and it changes how the defences rank (F2). This extends \citet{dyrmishi2023empirical}, who found that unconstrained PGD-AT matched constrained training on CTU-13, to a constrained baseline and a realizability-oriented attack.
+\textbf{What it does not support.} The proposal's open question was whether modelling feature dependencies adds hardening value over a constrained feature-space defence. The answer here is \emph{little}. At the large budget their robust TPR differs by less than one point, in either direction, under every protocol we ran. At the small and medium budgets Action-AT is ahead by up to 4 points without TTL. With all features its advantage is at most 1.4 points, and it disappears on novel flows, under validation thresholds and at other operating points. Removing the eight action-affected features does about as well again (\cref{tab:simple}): once a detector is hardened, those features are worth roughly one point of clean TPR on this dataset. The dependency model matters more for \emph{evaluation} than for training: it is what makes the attack's records consistent, and it changes how the defences rank (F2). This extends \citet{dyrmishi2023empirical}, who found that unconstrained PGD-AT matched constrained training on CTU-13, to a constrained baseline and a realizability-oriented attack.
 
 \textbf{Low false-positive rates.} At 0.1\% FPR, small-radius PGD-AT beats every other detector with all features (\cref{fig:op}). The attack has little to do with this: its clean TPR at that threshold is also 6--7 points higher. Our results are therefore not a recommendation to use Action-AT at very strict operating points. A practitioner who needs 0.1\% FPR should evaluate at that point; the action-space attack makes that evaluation possible.
 
@@ -241,11 +345,13 @@ Action-AT is trained against the same kind of attack used to evaluate it, so it 
 \label{sec:limits}
 
 \begin{itemize}
-\item \textbf{The action model is not validated against real traffic.} The planned testbed check (R1 in the proposal) was not run. Our perturbations are consistent with the audited relations, but we have not shown that an unprivileged host can produce them while the attack still works. All conclusions therefore concern \emph{modelled} actions.
-\item \textbf{Partial model.} Per-packet sizes are not modelled; only the mean is capped at 1500\,B. Server replies, handshake timing, TTL, jitter and the cross-connection counters are held fixed. An attacker can change these (for example the TTL), so robustness to our three actions is a necessary condition only.
+\item \textbf{The action model is checked offline only.} The comparison with Argus (\cref{sec:res-validation}) used synthetic captures, not a live network, and we assume without checking that the attack still works after the actions. The planned testbed check (R1 in the proposal) was not run. All conclusions concern \emph{modelled} actions.
+\item \textbf{Incomplete model.} $g$ mispredicts byte counts by 6--14\% and holds fixed server replies, handshake timing, jitter, TTL and the cross-connection counters, several of which the actions move. An attacker who uses them defeats every detector we trained (\cref{tab:extended}), so robustness to our three actions is a necessary condition only. The fix is to pad only data-carrying packets, size extra packets by the mean payload, add the server's ACKs, handshake timing, jitter and TTL to the map, and retrain.
 \item \textbf{One dataset, one architecture, binary labels.} The test set differs from the training set in its benign score distribution (the validation-threshold FPR is 3--4\%), and 16\% of test attacks repeat training records. The novel-flow and held-out analyses address both, but other datasets may behave differently.
 \item \textbf{Effect sizes near the margin.} Several verdicts turn on clean-TPR intervals whose lower end is near $-1$ point, so results at $\delta=0.5$ are weaker. Ten seeds is enough to rule out large differences but not all sub-point ones.
 \end{itemize}
+
+\textbf{Future work.} Beyond the fixes above: the live testbed check, and a second dataset. CTU-13 is a candidate because it has real botnet traffic and Argus flow records, but its published records carry far fewer features than UNSW-NB15, so the features $g$ needs would have to be re-extracted from its packet captures, and editing recorded captures cannot show how a server reacts to the actions.
 
 \section{Response to the Review of the Proposal}
 \label{sec:review}
@@ -274,12 +380,13 @@ Comment & Change & Where \\
 \section{Ethics and Reproducibility}
 \label{sec:ethics}
 
-We attack only a public benchmark. The actions are forms of traffic shaping already described in prior work~\citep{hashemi2019towards,nasr2021defeating,verkerken2026problem}, and no traffic was sent to any network. The results point towards a defence: they show which evaluation choices mislead and which training choices help.
+We attack only a public benchmark. The actions are forms of traffic shaping already described in prior work~\citep{hashemi2019towards,nasr2021defeating,verkerken2026problem}, and no traffic was sent to any network: the comparison with Argus used packet captures written to disk. The results point towards a defence: they show which evaluation choices mislead and which training choices help.
 
 All code is in the project repository:
 \begin{itemize}
 \item \ft{run\_study.sh} trains and attacks the \NumModels{} models;
 \item \ft{run\_followups.sh} runs the transfer, strength and budget analyses;
+\item \ft{review\_run.sh} and \ft{review\_map\_validation.py} run the baselines and checks of \cref{sec:followup}, and \ft{review\_summary.py} prints their tables;
 \item \ft{report\_study.py} regenerates the tables, figures and number macros of this report from the saved per-flow results.
 \end{itemize}
 A run takes one to two minutes on three CPU threads. Action-AT trains in \TimeActTrain\,s and PGD-AT in \TimePgdTrain\,s, and the full attack evaluation of one model takes \TimeActAttack\,s. The whole study used \TimeTotalHours{} hours of worker time, spread over six parallel workers on one laptop.

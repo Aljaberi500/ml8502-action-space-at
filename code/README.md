@@ -8,6 +8,7 @@ python3.12 -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
 ./run_study.sh          # full study (350 models)
 ./run_followups.sh      # transfer, strength, budget sweep
 ../.venv/bin/python report_study.py
+./review_run.sh         # follow-ups (extra baselines, extended attackers)
 ```
 
 Data: the UNSW-NB15 partitioned CSVs, placed in `../data/` as described in
@@ -45,5 +46,16 @@ Data: the UNSW-NB15 partitioned CSVs, placed in `../data/` as described in
 | `run_followups.sh` | Runs the three scripts above for both feature sets. |
 | `report_study.py` | The tables, figures and LaTeX number macros used by `../report/report.tex` (written to `../report/generated/`), and the per-seed `metrics.json` files. |
 
+## Follow-ups (added after the full study)
+
+| File | What it does |
+|---|---|
+| `review_baselines.py` | Baselines with no gradient attack: feature removal (8 features, strict, strict without counters), random actions (uniform, corners), random forest with augmentation. |
+| `review_extended_attack.py` | Attackers beyond the three modelled actions (V1 to V4: server gaps, jitter, handshake delay, TTL; and TTL only). |
+| `review_run.sh` | Runs the two scripts above for both feature sets and 10 seeds. |
+| `review_summary.py`, `review_stats.py` | Summary tables with the study's metrics and decision rule; bootstrap intervals and the share of flows no action can improve. Write `../results/review/*.json`. |
+| `review_map_validation.py` | Writes 400 synthetic TCP flows to packet captures, applies each action at packet level, extracts features with Argus and compares them with g. Nothing is sent on a network. Needs `scapy` (not in `requirements.txt`) and the Argus binaries, located through the `ARGUS` and `RA` environment variables. |
+
 Tables, figures and most numbers in the proposal and the report are generated into
-`.tex` files; the few remaining numbers in the prose are read off those generated tables.
+`.tex` files; the few remaining numbers in the prose are read off those generated tables. The follow-up tables are typed in from the JSON summaries in
+`../results/review/`.
