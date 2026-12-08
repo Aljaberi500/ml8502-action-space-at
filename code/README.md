@@ -56,6 +56,9 @@ Data: the UNSW-NB15 partitioned CSVs, placed in `../data/` as described in
 | `review_summary.py`, `review_stats.py` | Summary tables with the study's metrics and decision rule; bootstrap intervals. Write `summary.json` and `bootstrap.json` in `../results/review/`. |
 | `review_aggregate.py` | Extended-attacker means over seeds and the share of malicious flows whose score no action lowers. Writes `extended_summary.json` and `unattackable.json`; run by `review_run.sh`. |
 | `review_map_validation.py` | Writes 400 synthetic TCP flows to packet captures, applies each action at packet level, extracts features with Argus and compares them with g. Nothing is sent on a network. Needs `scapy` (not in `requirements.txt`) and the Argus binaries, located through the `ARGUS` and `RA` environment variables. |
+| `make_assets.py` | Tables and figures built from the saved results, with no data or checkpoints needed. The report uses its testbed tables (`../report/generated/tables/`). |
+| `../testbed/run_testbed.py` | Sends live TCP and UDP flows on loopback with and without the actions, captures them and extracts Argus records. Linux and root only. |
+| `../testbed/analyze_testbed.py` | Compares those records with g. Runs anywhere on the saved `../results/testbed/flows.json`. |
 
 Tables, figures and most numbers in the proposal and the report are generated into
 `.tex` files; the few remaining numbers in the prose are read off those generated tables. The follow-up tables are typed in from the JSON summaries in

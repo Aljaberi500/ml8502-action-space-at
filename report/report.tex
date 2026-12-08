@@ -1,5 +1,6 @@
 \documentclass{article}
 
+\usepackage[T1]{fontenc}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -34,7 +35,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-This report completes the study set out in our project proposal. We ask whether adversarial training against modelled host actions improves the trade-off between clean and robust detection for flow-based intrusion detectors, compared with feature-space adversarial training. The actions are continuous delays and integer-valued padding and packet counts, mapped to flow features by an audited action-to-feature model. We trained and attacked \NumModels{} detectors on UNSW-NB15. The design uses ten seeds, two feature sets (all features, and a set without TTL features) and three attacker budgets, with every baseline retrained at each budget and its feature-space radius re-matched. At 1\% false-positive rate (FPR), modelled actions cut a Random Forest's detection rate from \FrfTpr\% to \FrfL\% and a neural network's (MLP) from \FcleanTpr\% to \FcleanL\% (\NcleanL\% without TTL features). Unconstrained feature-space evaluation ranks the hardened models in the opposite order to the action-space attack. Under the pre-registered rule (a significant improvement on one axis and non-inferiority within one point on the other), no baseline dominates Action-AT in any of \TotAll{} comparisons, and Action-AT dominates in \DomAll. Against limited-edit (constrained feature-space) adversarial training the gains are at most a few points. After Holm correction, they hold at the small budget in both feature sets and at the medium budget with all features. They shrink or vanish on test flows absent from training and under validation-set thresholds. At 0.1\% FPR, PGD-AT with a small radius beats Action-AT on both axes. A much stronger attack lowers any model's robust detection rate by at most \StrongDropMax{} points, and transfer attacks by at most \UnionGapMax{} points. A detector that never sees the eight action-affected features comes within about one point of Action-AT. An offline comparison with the Argus flow extractor shows that the action model mispredicts byte counts by 6--14\% and holds fixed several features that the actions move; an attacker who also uses handshake timing and the TTL defeats every detector we trained. We have not validated the action model on a live network.
+This report completes the study set out in our project proposal. We ask whether adversarial training against modelled host actions improves the trade-off between clean and robust detection for flow-based intrusion detectors, compared with feature-space adversarial training. The actions are continuous delays and integer-valued padding and packet counts, mapped to flow features by an audited action-to-feature model. We trained and attacked \NumModels{} detectors on UNSW-NB15. The design uses ten seeds, two feature sets (all features, and a set without TTL features) and three attacker budgets, with every baseline retrained at each budget and its feature-space radius re-matched. At 1\% false-positive rate (FPR), modelled actions cut a Random Forest's detection rate from \FrfTpr\% to \FrfL\% and a neural network's (MLP) from \FcleanTpr\% to \FcleanL\% (\NcleanL\% without TTL features). Unconstrained feature-space evaluation ranks the hardened models in the opposite order to the action-space attack. Under the pre-registered rule (a significant improvement on one axis and non-inferiority within one point on the other), no baseline dominates Action-AT in any of \TotAll{} comparisons, and Action-AT dominates in \DomAll. Against limited-edit (constrained feature-space) adversarial training the gains are at most a few points. After Holm correction, they hold at the small budget in both feature sets and at the medium budget with all features. They shrink or vanish on test flows absent from training and under validation-set thresholds. At 0.1\% FPR, PGD-AT with a small radius beats Action-AT on both axes. A much stronger attack lowers any model's robust detection rate by at most \StrongDropMax{} points, and transfer attacks by at most \UnionGapMax{} points. A detector that never sees the eight action-affected features comes within about one point of Action-AT. An offline comparison with the Argus flow extractor shows that the action model mispredicts byte counts by 6--14\% and holds fixed several features that the actions move; an attacker who also uses handshake timing and the TTL defeats every detector we trained. On 1,008 live loopback flows the action model reproduces its eight features within 0.5\% for UDP, but only approximately for TCP.
 \end{abstract}
 
 \section{Introduction}
@@ -49,7 +50,7 @@ Flow-based intrusion detectors classify one summary record per connection. An at
 (iv) Three threshold protocols, including a held-out calibration sample with achieved FPR reported, plus results on test flows absent from training and at 0.1\% and 5\% FPR.
 (v) Checks of attack strength: an attack with 27 times as many gradient steps, transfer attacks and a sweep over larger budgets.
 (vi) Ablations over action subsets, training budget and the clean/adversarial mix.
-(vii) Added after the full study (\cref{sec:followup}): baselines that use no gradient attack (feature removal, random actions), an offline check of the action map against the Argus flow extractor, and attackers that go beyond the three modelled actions.
+(vii) Added after the full study (\cref{sec:followup}): baselines that use no gradient attack (feature removal, random actions), checks of the action map against the Argus flow extractor (offline, and on live loopback traffic), and attackers that go beyond the three modelled actions.
 \Cref{sec:review} maps each review comment on the proposal to the change that answers it.
 
 \textbf{Findings.}
@@ -60,7 +61,7 @@ Flow-based intrusion detectors classify one summary record per connection. An at
 \textbf{F5.} The evaluation attack is close to the strongest we could find (\cref{sec:res-strength}).
 \textbf{F6.} All three actions are needed in training (\cref{sec:res-ablation}).
 \textbf{F7.} Removing the eight action-affected features gives nearly the same robustness for about one point of clean TPR; random actions are 1.3 to 2.3 points less robust with all features (\cref{sec:res-simple}).
-\textbf{F8.} The action model is exact for timing and packet counts but not for byte counts, and attackers outside it defeat every detector (\cref{sec:res-validation}).
+\textbf{F8.} On live traffic the action model reproduces its eight features for UDP but only approximately for TCP, and attackers outside it defeat every detector (\cref{sec:res-validation}).
 
 \section{Setup}
 \label{sec:setup}
@@ -267,7 +268,7 @@ Random Forest, augmented & 81.2\,$\pm$\,0.7 & 54.7\,$\pm$\,4.1 & -- & -- & 79.7\
 \subsection{Checking the action model beyond the dataset (F8)}
 \label{sec:res-validation}
 
-The proposal planned a testbed check of the action model (R1). We did not build the testbed; we ran the comparison offline, which tests the map but not a live network stack.
+The proposal planned a testbed check of the action model (R1). We report two comparisons with Argus: an offline one on synthetic captures, which tests the map but not a network stack, and a live one over the loopback interface.
 
 \textbf{Does $g$ predict what a flow extractor outputs?} We wrote 400 synthetic TCP request/response flows to packet captures, applied each action to the packets (padding on data-carrying packets, a source delay that shifts every later packet including the server's replies, extra data packets with or without the server's delayed ACKs), and extracted flow features with Argus, one of the two tools used to build UNSW-NB15. We then applied $g$ to Argus's record of the unperturbed flow and compared. On unperturbed flows, Argus's \ft{rate}, \ft{sload} and \ft{sinpkt} satisfy the relations we audited on the dataset (median ratios 1.000).
 
@@ -307,7 +308,7 @@ Held fixed by $g$ & Ratio, large \\
 \end{tabular}}
 \end{table*}
 
-\cref{tab:mapval} shows three things. First, $g$ is exact for duration, packet count and mean inter-packet time, and for every feature under a pure delay. Second, it mispredicts byte counts by 6--14\%: $g$ pads every source packet and adds packets of the flow's mean size, whereas on the wire SYN and pure ACK packets carry no payload and added data packets are larger than the mean. This is a fixable error in $g$. Third, the assumption that the server ``replies as before'' fails. When the server acknowledges the extra packets, \ft{dpkts} grows by a factor of 2.6 at the large budget and \ft{rate} is off by 23\%. A delay spread over the source's gaps also lands on the handshake, so \ft{tcprtt} and \ft{ackdat} grow by one to two orders of magnitude, and unevenly placed packets raise source jitter by two orders. The attacker cannot avoid moving these features, and may be able to use them.
+\cref{tab:mapval} shows three things. First, on these captures $g$ is exact for duration, packet count and mean inter-packet time, and for every feature under a pure delay. Second, it mispredicts byte counts by 6--14\%: $g$ pads every source packet and adds packets of the flow's mean size, whereas on the wire SYN and pure ACK packets carry no payload and added data packets are larger than the mean. This is a fixable error in $g$. Third, the assumption that the server ``replies as before'' fails. When the server acknowledges the extra packets, \ft{dpkts} grows by a factor of 2.6 at the large budget and \ft{rate} is off by 23\%. A delay spread over the source's gaps also lands on the handshake, so \ft{tcprtt} and \ft{ackdat} grow by one to two orders of magnitude, and unevenly placed packets raise source jitter by two orders. The attacker cannot avoid moving these features, and may be able to use them.
 
 \begin{table*}[t]
 \caption{Attackers beyond the three modelled actions, large budget, all features (robust TPR \% at 1\% FPR, mean over 10 seeds). V1: the delay also stretches the server's packet gaps. V2: V1 plus source jitter. V3: V2 plus delay on the handshake ACK. V4: V3 plus the sender's choice of IP TTL. Variants are cumulative. The last column changes the TTL only.}
@@ -330,6 +331,10 @@ Random actions, uniform & 82.6 & 79.2 & 78.2 & 78.0 & 65.1 & 8.1 & 21.1 \\
 \end{tabular}
 \end{table*}
 
+\textbf{Does it hold on live traffic?} On one Linux host, a client and a server exchange traffic over loopback through the kernel's TCP/IP stack. Four patterns (UDP one-way and request--response, TCP upload and request--response) with three message counts, three payload sizes and two send gaps give 72 base flows. Each is sent twice unmodified, then with each action alone and all three together at each budget: 1,008 flows, captured and summarised by Argus 5.0.4. The record of every modified flow is compared with $g(x,\theta)$, where $x$ is the record of its base flow (\cref{tab:testbed}).
+
+For \emph{UDP}, the map is right: over all actions, budgets and the eight features the median error is 0.001\% and the largest 0.46\%, the size of the run-to-run noise, and packet counts, bytes and mean sizes match exactly. For \emph{TCP} it is approximate: the median error is 0.1\%, but one prediction in ten is off by more than 27.6\%. There are three causes. Control packets carry no payload and cannot be padded, so under padding alone source bytes are off by 6.0\% in the median and 39\% at the 90th percentile. The server acknowledges extra packets, adding 12.5 destination packets on average, which puts \ft{rate} off by 14\% and \ft{dload} by 25\% in the median. And in request--response flows a delay turns acknowledgements that rode on the next request into separate packets, 7.8 more source packets than predicted on average; the synthetic captures missed this, because they did not run a real TCP stack. Features that $g$ holds fixed also move (\cref{tab:testbed-fixed}): under delay the destination's inter-packet time grows by a median of 228\% in TCP flows. Giving the attacker that effect (V1 below) changes Action-AT by 0.1 points. The testbed checks the map, not the detectors.
+
 \textbf{What if the attacker uses those features?} \cref{tab:extended} gives the attacker the side effects found above as extra knobs. Stretching the server's gaps and adding jitter (V1, V2) change little: no detector loses more than 1.6 points and Action-AT loses 0.1. Putting part of the delay on the handshake (V3) costs every detector a further 6 to 13 points; Action-AT falls to 69.8\%, level with FS-AT (70.1\%). Letting the sender set its TTL (V4) defeats all of them: Action-AT keeps 15.1\%, and a TTL change alone, with no timing or size change, leaves it at 26.3\%. The most robust model here is free-edit training (PGD-AT) at $\epsilon_L$ (41.8\%), the weakest hardened model under the modelled attack, because it is the only one trained with perturbations to features outside the action set. Without TTL features, V3 leaves Action-AT at 64.9\% and FS-AT at 69.2\%.
 
 \section{Discussion}
@@ -345,13 +350,13 @@ Random actions, uniform & 82.6 & 79.2 & 78.2 & 78.0 & 65.1 & 8.1 & 21.1 \\
 \label{sec:limits}
 
 \begin{itemize}
-\item \textbf{The action model is checked offline only.} The comparison with Argus (\cref{sec:res-validation}) used synthetic captures, not a live network, and we assume without checking that the attack still works after the actions. The planned testbed check (R1 in the proposal) was not run. All conclusions concern \emph{modelled} actions.
-\item \textbf{Incomplete model.} $g$ mispredicts byte counts by 6--14\% and holds fixed server replies, handshake timing, jitter, TTL and the cross-connection counters, several of which the actions move. An attacker who uses them defeats every detector we trained (\cref{tab:extended}), so robustness to our three actions is a necessary condition only. The fix is to pad only data-carrying packets, size extra packets by the mean payload, add the server's ACKs, handshake timing, jitter and TTL to the map, and retrain.
+\item \textbf{The live check is small.} The testbed (\cref{sec:res-validation}) is one host on loopback: generated traffic, no loss, negligible round-trip time and no middleboxes. It did not send attacks, so we still assume without checking that the attack works after the actions, and the detectors were not run on live records. All conclusions concern \emph{modelled} actions.
+\item \textbf{Incomplete model.} $g$ ignores the protocol: it is approximate for TCP, where it mispredicts bytes and rates, and it holds fixed server replies, handshake timing, jitter, TTL and the cross-connection counters, several of which the actions move. An attacker who uses them defeats every detector we trained (\cref{tab:extended}), so robustness to our three actions is a necessary condition only. The fix is to pad only data-carrying packets, size extra packets by the mean payload, add the server's ACKs, handshake timing, jitter and TTL to the map, and retrain.
 \item \textbf{One dataset, one architecture, binary labels.} The test set differs from the training set in its benign score distribution (the validation-threshold FPR is 3--4\%), and 16\% of test attacks repeat training records. The novel-flow and held-out analyses address both, but other datasets may behave differently.
 \item \textbf{Effect sizes near the margin.} Several verdicts turn on clean-TPR intervals whose lower end is near $-1$ point, so results at $\delta=0.5$ are weaker. Ten seeds is enough to rule out large differences but not all sub-point ones.
 \end{itemize}
 
-\textbf{Future work.} Beyond the fixes above: the live testbed check, and a second dataset. CTU-13 is a candidate because it has real botnet traffic and Argus flow records, but its published records carry far fewer features than UNSW-NB15, so the features $g$ needs would have to be re-extracted from its packet captures, and editing recorded captures cannot show how a server reacts to the actions.
+\textbf{Future work.} Beyond the fixes above: a two-host testbed that replays real attack tools, and a second dataset. CTU-13 is a candidate because it has real botnet traffic and Argus flow records, but its published records carry far fewer features than UNSW-NB15, so the features $g$ needs would have to be re-extracted from its packet captures, and editing recorded captures cannot show how a server reacts to the actions.
 
 \section{Response to the Review of the Proposal}
 \label{sec:review}
@@ -365,7 +370,7 @@ Random actions, uniform & 82.6 & 79.2 & 78.2 & 78.0 & 65.1 & 8.1 & 21.1 \\
 \toprule
 Comment & Change & Where \\
 \midrule
-1. Distinguish model-consistent perturbations from verified, realizable traffic. & We say ``modelled actions'' and ``model-consistent'' throughout; realizability is listed as unverified and the testbed check as not done. & \cref{sec:setup,sec:limits} \\
+1. Distinguish model-consistent perturbations from verified, realizable traffic. & We say ``modelled actions'' and ``model-consistent'' throughout; a live loopback test now measures how far the map matches real traffic, and what remains unverified is listed. & \cref{sec:setup,sec:res-validation,sec:limits} \\
 2. Fix the definition of dominance; do not call inconclusive results ties. & Dominance now requires improvement plus non-inferiority within a pre-set 1-point margin; equivalence uses TOST; Holm correction on the primary family; sensitivity to the margin. Inconclusive results are reported as such. & \cref{sec:setup,tab:familywise,tab:decisions} \\
 3. Map inconsistencies: identity, rescaling by $k$, MTU. & The relative updates are written out; $\ft{sinpkt}$ now rescales with added packets; identity at $\theta=0$ holds exactly; the MTU claim covers the mean packet only; unit tests (\ft{test\_actionmap.py}) cover the reviewer's examples. & \cref{sec:setup} \\
 4. Separate the pilot from the budget-matched study. & No pilot numbers are reused. Every baseline is retrained at each budget with $\epsilon$ re-matched, with 10 seeds in both feature sets. & \cref{sec:res-matched} \\
@@ -380,14 +385,15 @@ Comment & Change & Where \\
 \section{Ethics and Reproducibility}
 \label{sec:ethics}
 
-We attack only a public benchmark. The actions are forms of traffic shaping already described in prior work~\citep{hashemi2019towards,nasr2021defeating,verkerken2026problem}, and no traffic was sent to any network: the comparison with Argus used packet captures written to disk. The results point towards a defence: they show which evaluation choices mislead and which training choices help.
+We attack only a public benchmark. The actions are forms of traffic shaping already described in prior work~\citep{hashemi2019towards,nasr2021defeating,verkerken2026problem}, and no traffic left our machines: the comparisons with Argus used packet captures written to disk and harmless generated traffic on a loopback interface. The results point towards a defence: they show which evaluation choices mislead and which training choices help.
 
 All code is in the project repository:
 \begin{itemize}
 \item \ft{run\_study.sh} trains and attacks the \NumModels{} models;
 \item \ft{run\_followups.sh} runs the transfer, strength and budget analyses;
 \item \ft{review\_run.sh} and \ft{review\_map\_validation.py} run the baselines and checks of \cref{sec:followup}, and \ft{review\_summary.py} prints their tables;
-\item \ft{report\_study.py} regenerates the tables, figures and number macros of this report from the saved per-flow results.
+\item \ft{testbed/} holds the live-traffic check with its records in \ft{results/testbed/}; \ft{make\_assets.py} builds its tables;
+\item \ft{report\_study.py} regenerates the other tables, figures and number macros of this report from the saved per-flow results.
 \end{itemize}
 A run takes one to two minutes on three CPU threads. Action-AT trains in \TimeActTrain\,s and PGD-AT in \TimePgdTrain\,s, and the full attack evaluation of one model takes \TimeActAttack\,s. The whole study used \TimeTotalHours{} hours of worker time, spread over six parallel workers on one laptop.
 
@@ -467,6 +473,24 @@ A run takes one to two minutes on three CPU threads. Action-AT trains in \TimeAc
 \centering
 \small
 \resizebox{\linewidth}{!}{\input{generated/table_categories.tex}}
+\end{table}
+
+\section{Live-Traffic Testbed}
+\label{app:testbed}
+
+\begin{table}[H]
+\caption{Relative error (\%) of $g$ against Argus records of live loopback flows: median / 90th percentile over flows. ``None'' compares two unmodified runs of the same flow (measurement noise). $\Delta$\ft{dpkts} is the mean measured change in destination packets, which $g$ assumes to be zero.}
+\label{tab:testbed}
+\centering
+\resizebox{\textwidth}{!}{\input{generated/tables/testbed.tex}}
+\end{table}
+
+\begin{table}[H]
+\caption{Features that $g$ holds fixed: measured change on live flows, in \% of the unmodified value (median / 90th percentile; from zero to non-zero counts as 100\%). On loopback, UDP jitter is too small to resolve, as the ``none'' rows show.}
+\label{tab:testbed-fixed}
+\centering
+\small
+\input{generated/tables/testbed_fixed.tex}
 \end{table}
 
 \section{Feature Audit}
