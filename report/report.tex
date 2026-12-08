@@ -393,8 +393,7 @@ All code is in the project repository, \url{https://github.com/Aljaberi500/ml850
 \item \ft{run\_study.sh} trains and attacks the \NumModels{} models;
 \item \ft{run\_followups.sh} runs the transfer, strength and budget analyses;
 \item \ft{review\_run.sh} and \ft{review\_map\_validation.py} run the baselines and checks of \cref{sec:followup}, and \ft{review\_summary.py} prints their tables;
-\item \ft{testbed/} holds the live-traffic check with its records in \ft{results/testbed/}; \ft{make\_assets.py} builds its tables;
-\item \ft{report\_study.py} regenerates the other tables, figures and number macros of this report from the saved per-flow results.
+\item \ft{report\_study.py} regenerates the tables, figures and number macros of this report from the saved per-flow results.
 \end{itemize}
 A run takes one to two minutes on three CPU threads. Action-AT trains in \TimeActTrain\,s and PGD-AT in \TimePgdTrain\,s, and the full attack evaluation of one model takes \TimeActAttack\,s. The whole study used \TimeTotalHours{} hours of worker time, spread over six parallel workers on one laptop.
 
