@@ -1,4 +1,4 @@
-"""Aggregate two follow-up results that the reports quote.
+"""Aggregate two follow-up results that the report quotes.
 
 extended_summary.json  mean and standard deviation over seeds of every attacker in
                        review_extended_attack.py (from results/review/*/extended/*.json).

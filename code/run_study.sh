@@ -4,6 +4,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 PY=${PY:-../.venv/bin/python}
 LOG=../results/study/logs
+mkdir -p $LOG
 $PY study.py --feat full --init-only && $PY study.py --feat nottl --init-only
 M="act:large fscon:large pgd:large pgdq:large act:medium fscon:medium pgd:medium pgdq:medium act:small fscon:small pgd:small pgdq:small clean rf"
 A="actsub:large:t actsub:large:b actsub:large:k actsub:large:tb actsub:large:tk actsub:large:bk actmix:large"

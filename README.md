@@ -3,7 +3,7 @@
 ML8502 course project (MBZUAI, Fall 2026), Ali Aljaberi.
 
 - Proposal: `proposal/ML8502_Project_Proposal_Ali_Aljaberi.pdf`
-- Full-study report: `report/ML8502_Full_Study_Report_Ali_Aljaberi.pdf`
+- Full-study report: `report/ML8502_Full_Study_Report_Ali_Aljaberi_rev_Dec07.pdf`
 
 An attacker who controls the sending host can delay, pad and add packets: continuous
 delays and integer-valued padding and packet counts. `code/actionmap.py` is an audited
@@ -59,4 +59,4 @@ threshold protocols, novel-flow analysis, operating-point sensitivity, attack-st
 checks (stronger attack, transfer, budget sweep), ablations, simple baselines, offline
 check of the action map against Argus, attackers beyond the modelled actions.
 Not done: the live testbed check of the action model (R1 in the proposal), and a second
-dataset (CIC-IDS2018 or CTU-13). Both are listed as future work in the reports.
+dataset (CIC-IDS2018 or CTU-13). Both are listed as future work in the report.

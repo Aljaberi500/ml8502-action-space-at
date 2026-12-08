@@ -5,6 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 PY=${PY:-../.venv/bin/python}
 LOG=../results/study/logs
+mkdir -p $LOG
 for feat in full nottl; do
   THREADS=3 $PY transfer.py     $feat > $LOG/transfer_$feat.log 2>&1 &
   THREADS=3 $PY strength.py     $feat > $LOG/strength_$feat.log 2>&1 &
