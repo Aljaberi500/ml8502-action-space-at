@@ -275,6 +275,7 @@ The proposal planned a testbed check of the action model (R1). We report two com
 \begin{table*}[t]
 \caption{Left: median relative error (\%) of $g$'s prediction against Argus on 400 synthetic flows, per action and per budget. Right: features $g$ holds fixed that in fact move, as the median ratio of the value after the actions to the value before.}
 \label{tab:mapval}
+\setlength{\tabcolsep}{3.5pt}
 \centering
 \small
 {%
@@ -292,7 +293,7 @@ Medium budget & 0.0 & 8.4 & 8.4 & 8.4 & 12.1 & 6.0 \\
 Large budget & 0.0 & 9.9 & 9.9 & 9.9 & 23.2 & 17.1 \\
 \bottomrule
 \end{tabular}
-\qquad
+\hspace{1.2em}
 \begin{tabular}[t]{@{}lc@{}}
 \toprule
 Held fixed by $g$ & Ratio, large \\
@@ -387,7 +388,7 @@ Comment & Change & Where \\
 
 We attack only a public benchmark. The actions are forms of traffic shaping already described in prior work~\citep{hashemi2019towards,nasr2021defeating,verkerken2026problem}, and no traffic left our machines: the comparisons with Argus used packet captures written to disk and harmless generated traffic on a loopback interface. The results point towards a defence: they show which evaluation choices mislead and which training choices help.
 
-All code is in the project repository:
+All code is in the project repository, \url{https://github.com/Aljaberi500/ml8502-action-space-at}:
 \begin{itemize}
 \item \ft{run\_study.sh} trains and attacks the \NumModels{} models;
 \item \ft{run\_followups.sh} runs the transfer, strength and budget analyses;
